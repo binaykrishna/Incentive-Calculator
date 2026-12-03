@@ -1,670 +1,1517 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Servo Channel Partner Profit & Incentive Calculator (Oct-Dec 2026)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SERVO Q3 (Oct–Dec 2026) Stockist Scheme & Profit Maximization Dashboard</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --iocl-orange: #f37021;
+    --iocl-navy: #003366;
+    --servo-red: #d9232e;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --info: #0284c7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  body { background: var(--bg); color: var(--text); line-height: 1.45; padding-bottom: 48px; }
+
+  /* Header */
+  header {
+    background: linear-gradient(135deg, var(--iocl-navy) 0%, #00478f 65%, var(--iocl-orange) 100%);
+    color: #fff;
+    padding: 16px 24px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.16);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  header h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: 0.2px; }
+  header p { font-size: 0.82rem; opacity: 0.9; margin-top: 2px; }
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .data-badge {
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.35);
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .container { max-width: 1380px; margin: 18px auto; padding: 0 16px; }
+
+  /* Top Control & Live Data Bar */
+  .top-bar {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: flex-end;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .fg { display: flex; flex-direction: column; gap: 4px; }
+  .fg label { font-size: 0.73rem; font-weight: 700; color: var(--iocl-navy); text-transform: uppercase; letter-spacing: 0.3px; }
+  select, input[type="number"], input[type="text"], input[type="date"] {
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    background: #fff;
+    color: var(--text);
+  }
+  select:focus, input:focus { outline: none; border-color: var(--iocl-orange); box-shadow: 0 0 0 2px rgba(243,112,33,0.15); }
+
+  .btn {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-orange { background: var(--iocl-orange); color: #fff; }
+  .btn-orange:hover { background: #dc5f14; }
+  .btn-navy { background: var(--iocl-navy); color: #fff; }
+  .btn-navy:hover { background: #002244; }
+  .btn-green { background: var(--success); color: #fff; }
+  .btn-green:hover { background: #15803d; }
+  .btn-outline { background: #fff; border: 1px solid var(--iocl-navy); color: var(--iocl-navy); }
+  .btn-outline:hover { background: #f1f5f9; }
+  .btn-danger-outline { background: #fff; border: 1px solid var(--danger); color: var(--danger); }
+  .btn-danger-outline:hover { background: #fef2f2; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 6px; margin-bottom: 18px; border-bottom: 2px solid var(--border); padding-bottom: 8px; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 8px 16px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  .tab-btn.active { background: var(--iocl-navy); color: #fff; }
+
+  /* Grids & Cards */
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 18px; margin-bottom: 18px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card h2 {
+    font-size: 1rem;
+    color: var(--iocl-navy);
+    margin-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .kpi-label { font-size: 0.74rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+  .kpi-val { font-size: 1.5rem; font-weight: 800; color: var(--iocl-navy); margin: 3px 0; }
+  .kpi-sub { font-size: 0.78rem; color: var(--muted); }
+  .c-orange { color: var(--iocl-orange); }
+  .c-green { color: var(--success); }
+  .c-red { color: var(--danger); }
+
+  /* Progress Bars */
+  .prog-wrap { background: #e2e8f0; border-radius: 999px; height: 9px; width: 100%; overflow: hidden; margin-top: 6px; }
+  .prog-bar { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+
+  /* Profit Roadmap Banner */
+  .roadmap-box {
+    background: linear-gradient(to right, #fff7ed, #ffffff);
+    border-left: 5px solid var(--iocl-orange);
+    border-top: 1px solid #fed7aa;
+    border-right: 1px solid #fed7aa;
+    border-bottom: 1px solid #fed7aa;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+  }
+  .roadmap-box h3 { color: var(--iocl-orange); font-size: 0.98rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .roadmap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 12px; }
+  .rm-card { background: #fff; border: 1px solid #fde68a; border-radius: 7px; padding: 10px 12px; }
+  .rm-card .lbl { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  .rm-card .val { font-size: 1.05rem; font-weight: 800; color: var(--iocl-navy); margin: 2px 0; }
+  .rm-card .desc { font-size: 0.76rem; color: #475569; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  th, td { padding: 8px 9px; border-bottom: 1px solid #e2e8f0; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { background: #f8fafc; color: var(--iocl-navy); font-weight: 700; font-size: 0.76rem; text-transform: uppercase; }
+  tr:hover { background: #f8fafc; }
+  .total-row { font-weight: 700; background: #f1f5f9; }
+  .in-sm { width: 78px; padding: 4px 6px; text-align: right; font-weight: 600; font-size: 0.84rem; }
+
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+  .p-green { background: #dcfce7; color: #166534; }
+  .p-amber { background: #fef3c7; color: #92400e; }
+  .p-red { background: #fee2e2; color: #991b1b; }
+  .p-blue { background: #e0f2fe; color: #075985; }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed #94a3b8;
+    border-radius: 10px;
+    padding: 26px;
+    text-align: center;
+    background: #f8fafc;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--iocl-orange); background: #fff7ed; }
+
+  .chart-box { position: relative; height: 270px; width: 100%; }
+  .hidden { display: none; }
+  .note { font-size: 0.76rem; color: var(--muted); margin-top: 8px; }
+
+  @media print {
+    .top-bar, .tabs, .no-print { display: none !important; }
+    body { background: #fff; }
+    .card { break-inside: avoid; }
+  }
+</style>
 </head>
-<body class="bg-slate-100 text-slate-800 p-4 md:p-8">
-  <div class="max-w-7xl mx-auto space-y-6">
-    
-    <!-- Header -->
-    <div class="bg-blue-900 text-white p-6 rounded-2xl shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight">Channel Partner Profit Calculator</h1>
-        <p class="text-blue-200 text-sm mt-1">IOCL SERVO Scheme | Oct–Dec 2026 (Monthly Target & Share Planner)</p>
+<body>
+
+<header>
+  <div>
+    <h1>SERVO Q3 (Oct–Dec 2026) Interactive Stockist Profit & Target Dashboard</h1>
+    <p>Live Dec Progress Tracker (Actual Billed + Remaining Dec Plan) • MPI, QPI, Early Bird, Focus Grade & Mass Rebate Optimizer</p>
+  </div>
+  <div class="header-actions no-print">
+    <span class="data-badge" id="dataStatusBadge">Data: Oct–Nov Actuals Loaded (Auto-Saved)</span>
+    <button class="btn btn-orange" onclick="switchTab('dataTab', document.querySelectorAll('.tab-btn')[2])">📤 Update Dec Excel / Add Invoice</button>
+    <button class="btn btn-outline" style="background:#fff;" onclick="window.print()">🖨️ Export PDF</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Control Bar -->
+  <div class="top-bar">
+    <div class="fg" style="min-width:240px;">
+      <label>Select Stockist</label>
+      <select id="stockistSelect" onchange="onStockistChange()"></select>
+    </div>
+
+    <div class="fg">
+      <label>Dec 2026 Target (KL)</label>
+      <input type="number" id="decTargetInput" step="0.5" min="0" onchange="saveAndRecalc()">
+    </div>
+
+    <div class="fg">
+      <label>Q3 (Oct–Dec) Target (KL)</label>
+      <input type="number" id="q3TargetInput" step="0.5" min="0" onchange="saveAndRecalc()">
+    </div>
+
+    <div class="fg">
+      <label>Q2 Stockist Tier</label>
+      <select id="q2CatSelect" onchange="saveAndRecalc()">
+        <option value="2">Premium (&gt;10% or 60 KL Q2) → ₹2.00/L</option>
+        <option value="1">Aspirational (&gt;5% or 30 KL Q2) → ₹1.00/L</option>
+        <option value="0">Mass (Below criteria) → ₹0.00/L</option>
+      </select>
+    </div>
+
+    <div class="fg">
+      <label>Q3 Secondary Target</label>
+      <select id="secTargetSelect" onchange="saveAndRecalc()">
+        <option value="yes">Achieved (+₹1.00/L QPI)</option>
+        <option value="no">Not Achieved (₹0.00/L)</option>
+      </select>
+    </div>
+
+    <div class="fg">
+      <label>Avg Mass DLP (₹/L)</label>
+      <input type="number" id="massDlpInput" value="292" step="1" min="100" style="width:105px;" onchange="saveAndRecalc()">
+    </div>
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-orange" onclick="autoFillRemainingForMaxProfit()">⚡ Auto-Plan Remaining Dec for Max Profit</button>
+      <button class="btn btn-outline" onclick="clearDecPlan()">↺ Reset Dec Plan to 0</button>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="tabs no-print">
+    <button class="tab-btn active" onclick="switchTab('dashboard', this)">1. Stockist Dashboard & Profit Optimizer</button>
+    <button class="tab-btn" onclick="switchTab('matrix', this)">2. All Stockists Live Tracker & Max Profit Table</button>
+    <button class="tab-btn" onclick="switchTab('dataTab', this)">3. Update Dec Sales (Excel Upload / Quick Entry)</button>
+    <button class="tab-btn" onclick="switchTab('rulesTab', this)">4. Q3 Scheme Rules Reference</button>
+  </div>
+
+  <!-- TAB 1: INTERACTIVE STOCKIST DASHBOARD -->
+  <div id="tab-dashboard">
+
+    <!-- Profit Maximization Action Roadmap -->
+    <div class="roadmap-box" id="roadmapBanner"></div>
+
+    <!-- 4 Live KPI Cards -->
+    <div class="grid-4">
+      <div class="card">
+        <div class="kpi-label">Dec Total (Billed + Planned)</div>
+        <div class="kpi-val" id="kpiDecProgress">0.00 / 0.00 KL</div>
+        <div class="kpi-sub" id="kpiDecBreakdown">Actual Billed: 0.00 KL | Planned: 0.00 KL</div>
+        <div class="prog-wrap"><div class="prog-bar" id="progDecBar" style="width:0%; background:var(--iocl-orange);"></div></div>
       </div>
-      <div class="mt-3 md:mt-0 flex items-center space-x-2 bg-blue-800 text-xs px-3 py-1.5 rounded-full border border-blue-600">
-        <span>Base DLP (Mass):</span>
-        <span class="font-bold text-yellow-300">Rs. 292.00 / Ltr</span>
+
+      <div class="card">
+        <div class="kpi-label">Q3 Total (Oct–Dec Projected)</div>
+        <div class="kpi-val" id="kpiQ3Progress">0.00 / 0.00 KL</div>
+        <div class="kpi-sub" id="kpiQ3Breakdown">Oct+Nov: 0.00 KL | Dec: 0.00 KL</div>
+        <div class="prog-wrap"><div class="prog-bar" id="progQ3Bar" style="width:0%; background:var(--iocl-navy);"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label">Dec Projected Incentive</div>
+        <div class="kpi-val c-orange" id="kpiDecInc">₹0</div>
+        <div class="kpi-sub" id="kpiDecIncSub">MPI + Dec Early Bird</div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-label">Q3 Total Incentive & Rebate</div>
+        <div class="kpi-val c-green" id="kpiQ3Inc">₹0</div>
+        <div class="kpi-sub" id="kpiQ3IncSub">Total Q3 Earnings (SAP + Invoice)</div>
       </div>
     </div>
 
-    <!-- Month-Wise Target, Upliftment & Grade Share Inputs -->
-    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-3">
-        <h2 class="text-base font-bold text-slate-900">1. Monthly Targets, Upliftments & Grade Shares</h2>
-        <span class="text-xs text-slate-500 mt-1 sm:mt-0">Total = Premium + Mass + Special + Aspirational + Other (Auto-calculated)</span>
+    <!-- Charts Row -->
+    <div class="grid-2">
+      <div class="card">
+        <h2>Monthly Category Mix Progression (Oct vs Nov vs Dec Billed + Plan)</h2>
+        <div class="chart-box"><canvas id="mixChart"></canvas></div>
       </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
-        <!-- October 2026 Card -->
-        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-          <div class="flex justify-between items-center border-b border-slate-200 pb-2">
-            <span class="font-bold text-sm text-blue-900">October '26</span>
-            <span id="octAchTag" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">-</span>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-600 uppercase">Target (Ltrs)</label>
-            <input type="number" id="targetOct" value="20000" class="mt-1 w-full p-2 border rounded-lg text-sm font-semibold">
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-600 uppercase">Expected Upliftment (Ltrs)</label>
-            <input type="number" id="upliftOct" value="22000" class="mt-1 w-full p-2 border rounded-lg text-sm font-semibold">
-          </div>
-
-          <!-- October Shares -->
-          <div class="pt-2 border-t border-slate-200 space-y-2">
-            <span class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider">Grade Share (%)</span>
-            <div>
-              <div class="flex justify-between text-[11px] text-slate-600">
-                <span>Premium</span><span id="premVolOct" class="font-bold text-blue-700"></span>
-              </div>
-              <input type="number" id="premOct" value="15" min="0" max="100" class="w-full p-1.5 border rounded text-xs font-semibold">
-            </div>
-            <div>
-              <div class="flex justify-between text-[11px] text-slate-600">
-                <span>Mass</span><span id="massVolOct" class="font-bold text-blue-700"></span>
-              </div>
-              <input type="number" id="massOct" value="55" min="0" max="100" class="w-full p-1.5 border rounded text-xs font-semibold">
-            </div>
-            <div>
-              <div class="flex justify-between text-[11px] text-slate-600">
-                <span>Special (Hydrashakti 68)</span><span id="hydraVolOct" class="font-bold text-blue-700"></span>
-              </div>
-              <input type="number" id="hydraOct" value="15" min="0" max="100" class="w-full p-1.5 border rounded text-xs font-semibold">
-              <p id="hydraStatusOct" class="text-[10px] mt-0.5 font-medium"></p>
-            </div>
-            <div>
-              <div class="flex justify-between text-[11px] text-slate-600">
-                <span>Aspirational</span><span id="aspVolOct" class="font-bold text-blue-700"></span>
-              </div>
-              <input type="number" id="aspOct" value="10" min="0" max="100" class="w-full p-1.5 border rounded text-xs font-semibold">
-            </div>
-            <div class="bg-blue-50/70 p-2 rounded text-[11px] flex justify-between items-center text-slate-600">
-              <span>Other Grades:</span>
-              <span id="otherOctTag" class="font-bold text-blue-900">5% (1,100 L)</span>
-            </div>
-            <p id="exceedAlertOct" class="text-[10px] font-bold text-red-500 hidden">Sum exceeds 100%!</p>
-          </div>
-        </div>
-
-        <!-- November 2026 Card -->
-        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-          <div class="flex justify-between items-center border-b border-slate-200 pb-2">
-            <span class="font-bold text-sm text-blue-900">November '26</span>
-            <span id="novAchTag" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">-</span>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-600 uppercase">Target (Ltrs)</label>
-            <input type="number" id="targetNov" value="20000" class="mt-1 w-full p-2 border rounded-lg text-sm font-semibold">
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-600 uppercase">Expected Upliftment (Ltrs)</label>
-            <input type="number" id="upliftNov" value="21000" class="mt-1 w-full p-2 border rounded-lg text-sm font-semibold">
-          </div>
-
-          <!-- November Shares -->
-          <div class="pt-2 border-t border-slate-200 space-y-2">
-            <span class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider">Grade Share (%)</span>
-            <div>
-              <div class="flex justify-between text-[11px] text-slate-600">
-                <span>Premium</span><span id="premVolNov" class="font-bold text-blue-700"></span>
-              </div>
-              <input type="number" id="premNov" value="15" min="0" max="100" class="w-full p-1.5 border rounded text-xs font-semibold">
-            </div>
-            <div>
-              <div class="flex justify-between text-[11px] text-slate-600">
-                <span>Mass</span><span id="massVolNov" class="font-bold text-blue-700"></span>
-              </div>
-              <input type="number" id="massNov" value="55" min="0" max="100" class="w-full p-1.5 border rounded text-xs font-semibold">
-            </div>
-            <div>
-              <div class="flex justify-between text-[11px] text-slate-600">
-                <span>Special (Hydrashakti 68)</span><span id="hydraVolNov" class="font-bold text-blue-700"></span>
-              </div>
-              <input type="number" id="hydraNov" value="15" min="0" max="100" class="w-full p-1.5 border rounded text-xs font-semibold">
-              <p id="hydraStatusNov" class="text-[10px] mt-0.5 font-medium"></p>
-            </div>
-            <div>
-              <div class="flex justify-between text-[11px] text-slate-600">
-                <span>Aspirational</span><span id="aspVolNov" class="font-bold text-blue-700"></span>
-              </div>
-              <input type="number" id="aspNov" value="10" min="0" max="100" class="w-full p-1.5 border rounded text-xs font-semibold">
-            </div>
-            <div class="bg-blue-50/70 p-2 rounded text-[11px] flex justify-between items-center text-slate-600">
-              <span>Other Grades:</span>
-              <span id="otherNovTag" class="font-bold text-blue-900">5% (1,050 L)</span>
-            </div>
-            <p id="exceedAlertNov" class="text-[10px] font-bold text-red-500 hidden">Sum exceeds 100%!</p>
-          </div>
-        </div>
-
-        <!-- December 2026 Card -->
-        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-          <div class="flex justify-between items-center border-b border-slate-200 pb-2">
-            <span class="font-bold text-sm text-blue-900">December '26</span>
-            <span id="decAchTag" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">-</span>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-600 uppercase">Target (Ltrs)</label>
-            <input type="number" id="targetDec" value="20000" class="mt-1 w-full p-2 border rounded-lg text-sm font-semibold">
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-600 uppercase">Expected Upliftment (Ltrs)</label>
-            <input type="number" id="upliftDec" value="23000" class="mt-1 w-full p-2 border rounded-lg text-sm font-semibold">
-          </div>
-
-          <!-- December Shares -->
-          <div class="pt-2 border-t border-slate-200 space-y-2">
-            <span class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider">Grade Share (%)</span>
-            <div>
-              <div class="flex justify-between text-[11px] text-slate-600">
-                <span>Premium</span><span id="premVolDec" class="font-bold text-blue-700"></span>
-              </div>
-              <input type="number" id="premDec" value="15" min="0" max="100" class="w-full p-1.5 border rounded text-xs font-semibold">
-            </div>
-            <div>
-              <div class="flex justify-between text-[11px] text-slate-600">
-                <span>Mass</span><span id="massVolDec" class="font-bold text-blue-700"></span>
-              </div>
-              <input type="number" id="massDec" value="55" min="0" max="100" class="w-full p-1.5 border rounded text-xs font-semibold">
-            </div>
-            <div>
-              <div class="flex justify-between text-[11px] text-slate-600">
-                <span>Special (Hydrashakti 68)</span><span id="hydraVolDec" class="font-bold text-blue-700"></span>
-              </div>
-              <input type="number" id="hydraDec" value="15" min="0" max="100" class="w-full p-1.5 border rounded text-xs font-semibold">
-              <p id="hydraStatusDec" class="text-[10px] mt-0.5 font-medium"></p>
-            </div>
-            <div>
-              <div class="flex justify-between text-[11px] text-slate-600">
-                <span>Aspirational</span><span id="aspVolDec" class="font-bold text-blue-700"></span>
-              </div>
-              <input type="number" id="aspDec" value="10" min="0" max="100" class="w-full p-1.5 border rounded text-xs font-semibold">
-            </div>
-            <div class="bg-blue-50/70 p-2 rounded text-[11px] flex justify-between items-center text-slate-600">
-              <span>Other Grades:</span>
-              <span id="otherDecTag" class="font-bold text-blue-900">5% (1,150 L)</span>
-            </div>
-            <p id="exceedAlertDec" class="text-[10px] font-bold text-red-500 hidden">Sum exceeds 100%!</p>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Quarterly Consolidated Totals Ribbon -->
-      <div class="p-3.5 bg-blue-50 border border-blue-200 rounded-xl flex flex-wrap justify-between items-center text-xs gap-3">
-        <div>
-          <span class="text-blue-700 font-medium">Total Q3 Target:</span>
-          <span id="totTargetQuarter" class="font-bold text-blue-950 ml-1">0 L</span>
-        </div>
-        <div>
-          <span class="text-blue-700 font-medium">Total Q3 Upliftment:</span>
-          <span id="totUpliftQuarter" class="font-bold text-blue-950 ml-1">0 L</span>
-        </div>
-        <div>
-          <span class="text-blue-700 font-medium">Quarterly Hydrashakti Share:</span>
-          <span id="totHydraQuarterTag" class="font-bold px-2 py-0.5 rounded ml-1 bg-blue-100 text-blue-900">0%</span>
-        </div>
-        <div>
-          <span class="text-blue-700 font-medium">Quarterly Achievement:</span>
-          <span id="quarterAchTag" class="font-black px-2 py-0.5 rounded ml-1 bg-blue-200 text-blue-900">0%</span>
-        </div>
+      <div class="card">
+        <h2>Q3 Incentive Earnings Breakdown by Scheme (₹)</h2>
+        <div class="chart-box"><canvas id="payoutChart"></canvas></div>
       </div>
     </div>
 
-    <!-- Slabs & Calculations -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      
-      <!-- Left Config Panel: Stockist Category & Early Bird -->
-      <div class="lg:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
-        
-        <!-- Stockist Category Selection -->
-        <div class="space-y-2">
-          <div class="flex justify-between items-center border-b pb-2">
-            <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">2. Stockist Category</h3>
-            <span class="text-[11px] text-blue-700 font-bold" id="catRateText">Rs. 2/L</span>
-          </div>
-          <label class="block text-xs font-semibold text-slate-600">Select godown category:</label>
-          <select id="stockistCat" class="w-full p-2.5 border rounded-lg text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none bg-slate-50">
-            <option value="2">Premium Stockist (Rs. 2 / Ltr on Prem & Asp)</option>
-            <option value="1">Aspirational Stockist (Rs. 1 / Ltr on Prem & Asp)</option>
-            <option value="0">Mass Stockist (Rs. 0 / Ltr)</option>
-          </select>
-          <p class="text-[11px] text-slate-500">Incentive applies on total volume of Premium & Aspirational grades uplifted in Oct-Dec 2026.</p>
+    <!-- Main Data & Payout Tables -->
+    <div class="grid-2">
+      <!-- Left: Live Oct, Nov, Dec Billed + Dec Remaining Plan -->
+      <div class="card">
+        <h2>
+          <span>Category-Wise Volume Tracker (KL)</span>
+          <span class="pill p-blue" id="stockistPill"></span>
+        </h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Oct Act</th>
+                <th>Nov Act</th>
+                <th>Dec Billed</th>
+                <th>Dec Plan (+)</th>
+                <th>Q3 Total</th>
+                <th>Q3 Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Premium</strong> <small style="color:var(--muted)">(7.5% TD)</small></td>
+                <td id="octPrem">0.000</td>
+                <td id="novPrem">0.000</td>
+                <td id="decActPrem" style="color:var(--info); font-weight:600;">0.000</td>
+                <td><input type="number" class="in-sm" id="planPrem" step="0.1" min="0" onchange="saveAndRecalc()"></td>
+                <td id="q3Prem">0.000</td>
+                <td id="q3PremPct">0.0%</td>
+              </tr>
+              <tr>
+                <td><strong>Aspirational</strong> <small style="color:var(--muted)">(6.0% TD)</small></td>
+                <td id="octAsp">0.000</td>
+                <td id="novAsp">0.000</td>
+                <td id="decActAsp" style="color:var(--info); font-weight:600;">0.000</td>
+                <td><input type="number" class="in-sm" id="planAsp" step="0.1" min="0" onchange="saveAndRecalc()"></td>
+                <td id="q3Asp">0.000</td>
+                <td id="q3AspPct">0.0%</td>
+              </tr>
+              <tr>
+                <td><strong>Mass</strong> <small style="color:var(--muted)">(2.5%–5% TD)</small></td>
+                <td id="octMass">0.000</td>
+                <td id="novMass">0.000</td>
+                <td id="decActMass" style="color:var(--info); font-weight:600;">0.000</td>
+                <td><input type="number" class="in-sm" id="planMass" step="0.1" min="0" onchange="saveAndRecalc()"></td>
+                <td id="q3Mass">0.000</td>
+                <td id="q3MassPct">0.0%</td>
+              </tr>
+              <tr>
+                <td><strong>Silver</strong> <small style="color:var(--muted)">(5.5% TD)</small></td>
+                <td id="octSilv">0.000</td>
+                <td id="novSilv">0.000</td>
+                <td id="decActSilv" style="color:var(--info); font-weight:600;">0.000</td>
+                <td><input type="number" class="in-sm" id="planSilv" step="0.1" min="0" onchange="saveAndRecalc()"></td>
+                <td id="q3Silv">0.000</td>
+                <td id="q3SilvPct">0.0%</td>
+              </tr>
+              <tr>
+                <td><strong>Industrial</strong> <small style="color:var(--muted)">(6.0% TD)</small></td>
+                <td id="octInd">0.000</td>
+                <td id="novInd">0.000</td>
+                <td id="decActInd" style="color:var(--info); font-weight:600;">0.000</td>
+                <td><input type="number" class="in-sm" id="planInd" step="0.1" min="0" onchange="saveAndRecalc()"></td>
+                <td id="q3Ind">0.000</td>
+                <td id="q3IndPct">0.0%</td>
+              </tr>
+              <tr>
+                <td><strong>Special (Hydrashakti 68)</strong></td>
+                <td id="octSpec">0.000</td>
+                <td id="novSpec">0.000</td>
+                <td id="decActSpec" style="color:var(--info); font-weight:600;">0.000</td>
+                <td><input type="number" class="in-sm" id="planSpec" step="0.1" min="0" onchange="saveAndRecalc()"></td>
+                <td id="q3Spec">0.000</td>
+                <td id="q3SpecPct">0.0%</td>
+              </tr>
+              <tr class="total-row">
+                <td>Total Primary Volume (KL)</td>
+                <td id="octTot">0.000</td>
+                <td id="novTot">0.000</td>
+                <td id="decActTot" style="color:var(--info);">0.000</td>
+                <td id="planTot">0.000</td>
+                <td id="q3Tot">0.000</td>
+                <td>100.0%</td>
+              </tr>
+              <tr>
+                <td><em>Scheme Eligible (Excl. Special)</em></td>
+                <td id="octElig">0.000</td>
+                <td id="novElig">0.000</td>
+                <td id="decActElig">0.000</td>
+                <td id="planElig">0.000</td>
+                <td id="q3Elig">0.000</td>
+                <td id="q3EligPct">0.0%</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
-        <!-- Early Bird Slabs Breakdown -->
-        <div class="pt-3 border-t space-y-3">
-          <div class="flex justify-between items-center">
-            <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">3. Early Bird Share (%)</h3>
-            <span id="ebSumTag" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-100">100%</span>
-          </div>
-          <p class="text-[11px] text-slate-500">% of non-special volume purchased across date windows:</p>
-          
-          <div class="grid grid-cols-2 gap-2 text-xs">
-            <div>
-              <label class="block font-medium text-slate-600 mb-1">1st–15th (@ Rs. 1.50)</label>
-              <div class="flex items-center">
-                <input type="number" id="eb1" value="50" min="0" max="100" class="w-full p-2 border rounded-lg text-sm font-semibold">
-                <span class="ml-1 text-slate-500 font-semibold">%</span>
-              </div>
-            </div>
-            <div>
-              <label class="block font-medium text-slate-600 mb-1">16th–20th (@ Rs. 1.00)</label>
-              <div class="flex items-center">
-                <input type="number" id="eb2" value="30" min="0" max="100" class="w-full p-2 border rounded-lg text-sm font-semibold">
-                <span class="ml-1 text-slate-500 font-semibold">%</span>
-              </div>
-            </div>
-            <div>
-              <label class="block font-medium text-slate-600 mb-1">21st–25th (@ Rs. 0.50)</label>
-              <div class="flex items-center">
-                <input type="number" id="eb3" value="20" min="0" max="100" class="w-full p-2 border rounded-lg text-sm font-semibold">
-                <span class="ml-1 text-slate-500 font-semibold">%</span>
-              </div>
-            </div>
-            <div>
-              <label class="block font-medium text-slate-600 mb-1">26th–End (@ Rs. 0.00)</label>
-              <div class="flex items-center">
-                <input type="number" id="eb4" value="0" min="0" max="100" class="w-full p-2 border rounded-lg text-sm font-semibold">
-                <span class="ml-1 text-slate-500 font-semibold">%</span>
-              </div>
-            </div>
-          </div>
-          <p id="ebShareAlert" class="text-xs font-bold text-red-500 hidden">Early Bird percentages must total 100%!</p>
-        </div>
-
-        <div class="pt-3 border-t">
-          <div class="flex items-center space-x-2">
-            <input type="checkbox" id="achieveSecTarget" checked class="rounded text-blue-600">
-            <label for="achieveSecTarget" class="text-xs text-slate-700 font-semibold">Achieves Quarterly Secondary Target</label>
-          </div>
-        </div>
+        <h2 style="margin-top:16px;">Dec Early Bird Window Split (Actual Billed + Remaining Plan KL)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Window</th>
+              <th>1st–15th Dec (₹1.50/L)</th>
+              <th>16th–20th Dec (₹1.00/L)</th>
+              <th>21st–25th Dec (₹0.50/L)</th>
+              <th>26th–31st Dec (₹0.00/L)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Dec Actual Billed</strong></td>
+              <td id="decActEb1">0.000</td>
+              <td id="decActEb2">0.000</td>
+              <td id="decActEb3">0.000</td>
+              <td id="decActEb4">0.000</td>
+            </tr>
+            <tr>
+              <td><strong>Dec Remaining Plan</strong></td>
+              <td><input type="number" class="in-sm" id="planEb1" step="0.1" min="0" onchange="saveAndRecalc()"></td>
+              <td><input type="number" class="in-sm" id="planEb2" step="0.1" min="0" onchange="saveAndRecalc()"></td>
+              <td><input type="number" class="in-sm" id="planEb3" step="0.1" min="0" onchange="saveAndRecalc()"></td>
+              <td><input type="number" class="in-sm" id="planEb4" step="0.1" min="0" onchange="saveAndRecalc()"></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="note">* Hydrashakti 68 (<code>SPECIAL</code>) and ClearBlue are excluded from MPI, QPI, and Early Bird calculations.</p>
       </div>
 
-      <!-- Summary & Breakdown Outputs -->
-      <div class="lg:col-span-2 space-y-6">
-        
-        <!-- Summary Cards (4 Cards Grid) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
-            <p class="text-xs font-bold text-slate-500 uppercase">Stockist Category (Q3)</p>
-            <p class="text-xl font-black text-amber-700 mt-2" id="resStockistCat">Rs. 0</p>
-            <p class="text-[11px] text-slate-500 mt-1" id="stockistCatStatus">Prem + Asp benefit</p>
-          </div>
-          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
-            <p class="text-xs font-bold text-slate-500 uppercase">Monthly Performance (MPI)</p>
-            <p class="text-xl font-black text-blue-900 mt-2" id="resMpiTotal">Rs. 0</p>
-            <p class="text-[11px] text-slate-500 mt-1" id="mpiStatusDesc">-</p>
-          </div>
-          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
-            <p class="text-xs font-bold text-slate-500 uppercase">Quarterly Incentive (QPI)</p>
-            <p class="text-xl font-black text-indigo-900 mt-2" id="resQpi">Rs. 0</p>
-            <p class="text-[11px] text-slate-500 mt-1" id="qpiStatusDesc">-</p>
-          </div>
-          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
-            <p class="text-xs font-bold text-slate-500 uppercase">Total Scheme Earnings</p>
-            <p class="text-xl font-black text-emerald-600 mt-2" id="resTotalQuarterly">Rs. 0</p>
-            <p class="text-[11px] text-slate-500 mt-1">Rebate + QPI + MPI + EB</p>
-          </div>
-        </div>
+      <!-- Right: Scheme Payout Breakdown + Hydrashakti Net Price -->
+      <div class="card">
+        <h2>Scheme-Wise Payout & Rebate Calculation (₹)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Scheme Component</th>
+              <th>Rate / Slab</th>
+              <th>Applicable Vol</th>
+              <th>Amount (₹)</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="payoutTableBody"></tbody>
+        </table>
 
-        <!-- Return on Mass Grades Panel -->
-        <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 p-6 rounded-2xl shadow-sm">
-          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-emerald-200 pb-3">
+        <div style="margin-top:16px; padding:12px 14px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">
+          <h3 style="font-size:0.88rem; color:var(--iocl-navy); margin-bottom:8px;">Servo Hydrashakti 68 Special Net Pricing (Dec 2026 Only)</h3>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-size:0.82rem;">
             <div>
-              <h2 class="text-base font-bold text-emerald-950">Incentive Benefit on Mass Grades</h2>
-              <p class="text-xs text-emerald-700">Differential rebate (Slab% - 2.5%) + Early Bird + MPI + QPI</p>
+              <label>Location:</label>
+              <select id="hydraSource" onchange="recalculate()" style="padding:4px 8px; font-size:0.82rem;">
+                <option value="cfa">All CFAs (Rajbandh / Mourigram)</option>
+                <option value="cip">All CIPs (Kolkata)</option>
+                <option value="plant_other">Other Plants (Ex-MI)</option>
+                <option value="plant_west">Taloja / Silvassa / Trombay</option>
+              </select>
             </div>
-            <div class="flex items-center space-x-2">
-              <span class="text-xs bg-emerald-200 text-emerald-900 px-2.5 py-1 rounded-md font-bold">Base DLP: Rs. 292.00</span>
-              <span class="text-xs bg-emerald-700 text-white px-2.5 py-1 rounded-md font-bold" id="massDiffBadge">Rebate: 0%</span>
+            <div>
+              <label>Pack:</label>
+              <select id="hydraPack" onchange="recalculate()" style="padding:4px 8px; font-size:0.82rem;">
+                <option value="20">20 Litre Bucket</option>
+                <option value="26">26 Litre Bucket</option>
+              </select>
+            </div>
+            <div>
+              <label>Target Tier:</label>
+              <select id="hydraAprDec" onchange="recalculate()" style="padding:4px 8px; font-size:0.82rem;">
+                <option value="100">100% Apr–Dec'26 Target (Max Savings)</option>
+                <option value="q3">100% Oct–Dec'26 Target Only</option>
+                <option value="base">Base Apr–Dec'26 Target</option>
+              </select>
             </div>
           </div>
-          
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
-            <div>
-              <p class="text-xs text-emerald-800">Diff. TD Rebate / Ltr</p>
-              <p class="text-lg font-black text-emerald-900" id="massDiffPerLtr">Rs. 0.00</p>
-            </div>
-            <div>
-              <p class="text-xs text-emerald-800">Quarterly Mass Rebate</p>
-              <p class="text-lg font-black text-emerald-900" id="massDiffQuarterly">Rs. 0</p>
-            </div>
-            <div>
-              <p class="text-xs text-emerald-800">Net Mass Benefit / Ltr</p>
-              <p class="text-lg font-black text-emerald-900" id="massTotalPerLtr">Rs. 0.00</p>
-            </div>
-          </div>
-          <p class="text-xs text-emerald-800 mt-3 font-medium" id="massSchemeNote"></p>
+          <p id="hydraSummary" style="margin-top:8px; font-size:0.83rem; font-weight:600; color:var(--iocl-navy);"></p>
         </div>
-
-        <!-- Month-Wise & Consolidated Financial Table -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="p-4 border-b font-bold text-slate-800 text-sm flex justify-between items-center">
-            <span>Month-Wise & Quarterly Financial Breakdown</span>
-            <span class="text-xs font-normal text-slate-500">Excludes Special Grades from MPI, QPI & Early Bird</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs text-slate-600">
-              <thead class="bg-slate-50 text-slate-500 border-b uppercase">
-                <tr>
-                  <th class="p-3">Incentive Component</th>
-                  <th class="p-3 text-right">October '26</th>
-                  <th class="p-3 text-right">November '26</th>
-                  <th class="p-3 text-right">December '26</th>
-                  <th class="p-3 text-right font-bold text-slate-800">Total Q3 (Rs.)</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 font-medium">
-                <tr>
-                  <td class="p-3 font-semibold text-slate-800">
-                    <div>Diff. Mass Trade Discount</div>
-                    <div class="text-[10px] text-slate-400 font-normal" id="calcMassDiffLabel">-</div>
-                  </td>
-                  <td class="p-3 text-right" id="rowMassOct">Rs. 0</td>
-                  <td class="p-3 text-right" id="rowMassNov">Rs. 0</td>
-                  <td class="p-3 text-right" id="rowMassDec">Rs. 0</td>
-                  <td class="p-3 text-right font-bold" id="rowMassTot">Rs. 0</td>
-                </tr>
-                <tr>
-                  <td class="p-3 font-semibold text-slate-800">
-                    <div>Early Bird Incentive</div>
-                    <div class="text-[10px] text-slate-400 font-normal" id="calcEbLabel">-</div>
-                  </td>
-                  <td class="p-3 text-right" id="rowEbOct">Rs. 0</td>
-                  <td class="p-3 text-right" id="rowEbNov">Rs. 0</td>
-                  <td class="p-3 text-right" id="rowEbDec">Rs. 0</td>
-                  <td class="p-3 text-right font-bold" id="rowEbTot">Rs. 0</td>
-                </tr>
-                <tr>
-                  <td class="p-3 font-semibold text-slate-800">
-                    <div>Monthly Performance (MPI)</div>
-                    <div class="text-[10px] text-slate-400 font-normal">Rs. 1/Ltr on non-special volume (Monthly Target Met & Monthly Hydra &lt; 30%)</div>
-                  </td>
-                  <td class="p-3 text-right" id="rowMpiOct">Rs. 0</td>
-                  <td class="p-3 text-right" id="rowMpiNov">Rs. 0</td>
-                  <td class="p-3 text-right" id="rowMpiDec">Rs. 0</td>
-                  <td class="p-3 text-right font-bold" id="rowMpiTot">Rs. 0</td>
-                </tr>
-                <tr class="bg-amber-50/50">
-                  <td class="p-3 font-semibold text-amber-950">
-                    <div>Quarterly Stockist Category Incentive</div>
-                    <div class="text-[10px] text-amber-800 font-normal" id="calcStockistCatLabel">-</div>
-                  </td>
-                  <td class="p-3 text-right text-slate-400">N/A</td>
-                  <td class="p-3 text-right text-slate-400">N/A</td>
-                  <td class="p-3 text-right text-slate-400">N/A</td>
-                  <td class="p-3 text-right font-bold text-amber-900" id="rowStockistCatTot">Rs. 0</td>
-                </tr>
-                <tr class="bg-indigo-50/40">
-                  <td class="p-3 font-semibold text-indigo-950">
-                    <div>Quarterly Performance (QPI)</div>
-                    <div class="text-[10px] text-indigo-700 font-normal" id="calcQpiLabel">-</div>
-                  </td>
-                  <td class="p-3 text-right text-slate-400">N/A</td>
-                  <td class="p-3 text-right text-slate-400">N/A</td>
-                  <td class="p-3 text-right text-slate-400">N/A</td>
-                  <td class="p-3 text-right font-bold text-indigo-900" id="rowQpiTot">Rs. 0</td>
-                </tr>
-                <tr class="bg-slate-100 font-bold text-slate-900 text-sm">
-                  <td class="p-3">Total Estimated Earning</td>
-                  <td class="p-3 text-right" id="rowTotOct">Rs. 0</td>
-                  <td class="p-3 text-right" id="rowTotNov">Rs. 0</td>
-                  <td class="p-3 text-right" id="rowTotDec">Rs. 0</td>
-                  <td class="p-3 text-right text-emerald-700" id="rowGrandTot">Rs. 0</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
       </div>
     </div>
   </div>
 
-  <script>
-    const DLP_MASS = 292; // Base DLP for Mass grades
+  <!-- TAB 2: ALL STOCKISTS MATRIX -->
+  <div id="tab-matrix" class="hidden">
+    <div class="card">
+      <h2>
+        <span>All Stockists Live Progress & Profit Maximization Matrix</span>
+        <button class="btn btn-green" onclick="exportSummaryExcel()">📥 Download Excel Summary</button>
+      </h2>
+      <p class="note" style="margin-bottom:12px;">Edit Dec/Q3 targets directly below. "Remaining Dec Needed" shows the exact volume left after subtracting Dec actuals already billed.</p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Stockist Name</th>
+              <th>Oct+Nov Act (KL)</th>
+              <th>Dec Billed (KL)</th>
+              <th>Dec Target (KL)</th>
+              <th>Q3 Target (KL)</th>
+              <th>Rem. Vol for Q3/Dec Tgt</th>
+              <th>Rem. Dec Prem (&gt;12% Q3)</th>
+              <th>Rem. Dec Asp (≥60% Dec)</th>
+              <th>Current Projected Q3 Payout</th>
+              <th>Max Possible Q3 Payout</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="allStockistsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
-    function calc() {
-      // Monthly Targets & Upliftments
-      const targetOct = parseFloat(document.getElementById('targetOct').value) || 0;
-      const upliftOct = parseFloat(document.getElementById('upliftOct').value) || 0;
-      
-      const targetNov = parseFloat(document.getElementById('targetNov').value) || 0;
-      const upliftNov = parseFloat(document.getElementById('upliftNov').value) || 0;
-      
-      const targetDec = parseFloat(document.getElementById('targetDec').value) || 0;
-      const upliftDec = parseFloat(document.getElementById('upliftDec').value) || 0;
+  <!-- TAB 3: UPDATE DEC DATA -->
+  <div id="tab-dataTab" class="hidden">
+    <div class="grid-2">
+      <!-- Excel Upload -->
+      <div class="card">
+        <h2>Option A: Upload Updated SAP Primary Excel (.xlsx)</h2>
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
+          Upload your latest SAP Primary Sales file (same structure as <code>Primary Oct-Nov.xlsx</code>). All rows for <strong>Month 10 (Oct)</strong>, <strong>Month 11 (Nov)</strong>, and <strong>Month 12 (Dec)</strong> will automatically update actuals and Early Bird slabs, and persist in your browser!
+        </p>
+        <div class="dropzone" id="dropZone" onclick="document.getElementById('excelFileInput').click()">
+          <div style="font-size:1.8rem; margin-bottom:6px;">📊</div>
+          <div style="font-weight:700; color:var(--iocl-navy);">Click or Drag & Drop Updated Excel File (.xlsx / .xls)</div>
+          <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">Supports Oct + Nov + Dec progressive primary billing dumps</div>
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(event)">
+        </div>
+        <div id="uploadStatus" style="margin-top:12px; font-size:0.86rem; font-weight:600;"></div>
+        <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:12px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.8rem; color:var(--muted);">Reset browser storage back to original Oct–Nov file:</span>
+          <button class="btn btn-danger-outline" onclick="resetToOriginalData()">Reset to Initial Oct–Nov Data</button>
+        </div>
+      </div>
 
-      // October Grade Percentages
-      const premOctPct = parseFloat(document.getElementById('premOct').value) || 0;
-      const massOctPct = parseFloat(document.getElementById('massOct').value) || 0;
-      const hydraOctPct = parseFloat(document.getElementById('hydraOct').value) || 0;
-      const aspOctPct = parseFloat(document.getElementById('aspOct').value) || 0;
+      <!-- Quick Manual Dec Invoice Entry -->
+      <div class="card">
+        <h2>Option B: Quick Log a New Dec 2026 Invoice</h2>
+        <p style="font-size:0.85rem; color:var(--muted); margin-bottom:12px;">
+          Log individual December invoices between Excel exports to see immediate impact on targets, Early Bird slabs, and category shares.
+        </p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="fg">
+            <label>Stockist</label>
+            <select id="qInvStockist"></select>
+          </div>
+          <div class="fg">
+            <label>Invoice Date (Dec 2026)</label>
+            <input type="date" id="qInvDate" value="2026-12-05" min="2026-12-01" max="2026-12-31">
+          </div>
+          <div class="fg">
+            <label>Grade Category</label>
+            <select id="qInvCat">
+              <option value="PREMIUM">PREMIUM (7.5% TD)</option>
+              <option value="ASPIRATIONAL">ASPIRATIONAL (6.0% TD)</option>
+              <option value="MASS">MASS (2.5% TD)</option>
+              <option value="SILVER">SILVER (5.5% TD)</option>
+              <option value="INDUSTRIAL">INDUSTRIAL (6.0% TD)</option>
+              <option value="SPECIAL">SPECIAL (Hydrashakti 68)</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Volume (KL)</label>
+            <input type="number" id="qInvKl" step="0.01" min="0.01" placeholder="e.g. 2.50">
+          </div>
+        </div>
+        <div style="margin-top:14px; display:flex; gap:10px; align-items:center;">
+          <button class="btn btn-green" onclick="addQuickDecInvoice()">+ Add to Dec Actuals</button>
+          <span id="qInvMsg" style="font-size:0.84rem; font-weight:600;"></span>
+        </div>
 
-      // November Grade Percentages
-      const premNovPct = parseFloat(document.getElementById('premNov').value) || 0;
-      const massNovPct = parseFloat(document.getElementById('massNov').value) || 0;
-      const hydraNovPct = parseFloat(document.getElementById('hydraNov').value) || 0;
-      const aspNovPct = parseFloat(document.getElementById('aspNov').value) || 0;
+        <h3 style="font-size:0.9rem; color:var(--iocl-navy); margin-top:18px; margin-bottom:8px;">Manually Logged Dec Entries</h3>
+        <div style="max-height:180px; overflow-y:auto;">
+          <table>
+            <thead><tr><th>Stockist</th><th>Date</th><th>Category</th><th>KL</th><th>Action</th></tr></thead>
+            <tbody id="manualLogsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
 
-      // December Grade Percentages
-      const premDecPct = parseFloat(document.getElementById('premDec').value) || 0;
-      const massDecPct = parseFloat(document.getElementById('massDec').value) || 0;
-      const hydraDecPct = parseFloat(document.getElementById('hydraDec').value) || 0;
-      const aspDecPct = parseFloat(document.getElementById('aspDec').value) || 0;
+  <!-- TAB 4: SCHEME RULES -->
+  <div id="tab-rulesTab" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <h2>1. Monthly Performance Incentive (MPI — Dec 2026)</h2>
+        <table>
+          <thead><tr><th>Criteria</th><th>Rate</th><th>Eligible Grades</th></tr></thead>
+          <tbody>
+            <tr><td>Achieving Dec 2026 Monthly Primary Target</td><td><strong>₹ 1.00 / L</strong></td><td rowspan="2">Premium, Aspirational, Silver, Mass & Industrial (Excl. ClearBlue & Hydrashakti 68)</td></tr>
+            <tr><td>Monthly Target Met + Aspirational Share ≥ 60% of Dec Total Primary</td><td><strong>+ ₹ 1.00 / L</strong> (₹2.00/L)</td></tr>
+          </tbody>
+        </table>
 
-      // Stockist Category Rate
-      const stockistCatRate = parseFloat(document.getElementById('stockistCat').value) || 0;
-      document.getElementById('catRateText').innerText = `Rs. ${stockistCatRate}/L`;
+        <h2 style="margin-top:16px;">2. Quarterly Performance Incentive (QPI — Oct–Dec 2026)</h2>
+        <table>
+          <thead><tr><th>Criteria</th><th>Rate</th><th>Remarks</th></tr></thead>
+          <tbody>
+            <tr><td>Achieving Q3 Primary Target (Oct–Dec 2026)</td><td><strong>₹ 1.00 / L</strong></td><td>Mandatory prerequisite</td></tr>
+            <tr><td>Achieving Q3 Secondary Target (with Primary Target)</td><td><strong>+ ₹ 1.00 / L</strong> (₹2.00/L)</td><td>Paid on Q3 Eligible Primary Vol</td></tr>
+          </tbody>
+        </table>
 
-      // Early Bird Percentages
-      const eb1Pct = parseFloat(document.getElementById('eb1').value) || 0;
-      const eb2Pct = parseFloat(document.getElementById('eb2').value) || 0;
-      const eb3Pct = parseFloat(document.getElementById('eb3').value) || 0;
-      const eb4Pct = parseFloat(document.getElementById('eb4').value) || 0;
+        <h2 style="margin-top:16px;">3. Early Bird Incentive (ZEBD — Oct–Dec 2026)</h2>
+        <table>
+          <thead><tr><th>Billing Window</th><th>Rate</th><th>Billing Window</th><th>Rate</th></tr></thead>
+          <tbody>
+            <tr><td>1st to 15th of Month</td><td><strong>₹ 1.50 / L</strong></td><td>21st to 25th of Month</td><td><strong>₹ 0.50 / L</strong></td></tr>
+            <tr><td>16th to 20th of Month</td><td><strong>₹ 1.00 / L</strong></td><td>26th Onwards</td><td><strong>₹ 0.00 / L</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
 
-      const achieveSecTarget = document.getElementById('achieveSecTarget').checked;
+      <div class="card">
+        <h2>4. Special Scheme on Mass Grades (Q3 Evaluation)</h2>
+        <p class="note" style="margin-bottom:8px;">Mandatory Prerequisite: Q3 Primary Target achieved. Differential TD settled via SAP rebate post-quarter (Base TD = 2.50%).</p>
+        <table>
+          <thead><tr><th>Q3 Premium Share %</th><th>Volume Cap</th><th>Mass TD</th><th>Extra Rebate</th></tr></thead>
+          <tbody>
+            <tr><td>More than 12%</td><td>or 40 KL (whichever lower)</td><td><strong>5.00%</strong></td><td>+ 2.50%</td></tr>
+            <tr><td>&gt; 10% to ≤ 12%</td><td>or 35 KL (whichever lower)</td><td><strong>4.50%</strong></td><td>+ 2.00%</td></tr>
+            <tr><td>&gt; 8% to ≤ 10%</td><td>or 25 KL (whichever lower)</td><td><strong>3.50%</strong></td><td>+ 1.00%</td></tr>
+            <tr><td>≤ 8%</td><td>Baseline Slab</td><td><strong>2.50%</strong></td><td>0.00%</td></tr>
+          </tbody>
+        </table>
 
-      // Helper function to process individual months: Total = Prem + Mass + Hydra + Asp + Other
-      function processMonth(uplift, target, premPct, massPct, hydraPct, aspPct, premVolId, massVolId, hydraVolId, aspVolId, hydraStatusId, otherTagId, achTagId, alertId) {
-        const achPct = target > 0 ? (uplift / target) * 100 : 0;
-        const achElem = document.getElementById(achTagId);
-        achElem.innerText = `${achPct.toFixed(0)}% Achieved`;
-        achElem.className = `text-[11px] font-bold px-2 py-0.5 rounded ${achPct >= 100 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`;
+        <h2 style="margin-top:16px;">5. Categorization of Stockists (Q2 Qualification)</h2>
+        <table>
+          <thead><tr><th>Stockist Tier</th><th>Q2 (Jul–Sep) Qualification</th><th>Q3 Payout on Focus Grades (Prem + Asp)</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Premium</strong></td><td>Prem &gt; 10% of Q2 Primary OR 60 KL (whichever lower)</td><td><strong>₹ 2.00 / L</strong></td></tr>
+            <tr><td><strong>Aspirational</strong></td><td>Prem &gt; 5% of Q2 Primary OR 30 KL (whichever lower)</td><td><strong>₹ 1.00 / L</strong></td></tr>
+            <tr><td><strong>Mass</strong></td><td>Below criteria</td><td><strong>NIL</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
-        const enteredSum = premPct + massPct + hydraPct + aspPct;
-        const otherPct = Math.max(0, 100 - enteredSum);
-        const isExceeded = enteredSum > 100;
-        document.getElementById(alertId).classList.toggle('hidden', !isExceeded);
+</div>
 
-        const premVol = uplift * (premPct / 100);
-        const massVol = uplift * (massPct / 100);
-        const hydraVol = uplift * (hydraPct / 100);
-        const aspVol = uplift * (aspPct / 100);
-        const otherVol = uplift * (otherPct / 100);
+<script>
+const STORAGE_KEY = "servo_q3_dashboard_v1";
 
-        document.getElementById(premVolId).innerText = `(${Math.round(premVol).toLocaleString()} L)`;
-        document.getElementById(massVolId).innerText = `(${Math.round(massVol).toLocaleString()} L)`;
-        document.getElementById(hydraVolId).innerText = `(${Math.round(hydraVol).toLocaleString()} L)`;
-        document.getElementById(aspVolId).innerText = `(${Math.round(aspVol).toLocaleString()} L)`;
-        document.getElementById(otherTagId).innerText = `${otherPct.toFixed(1)}% (${Math.round(otherVol).toLocaleString()} L)`;
+// Baseline Oct & Nov 2026 Actuals from Primary Oct-Nov.xlsx
+const INITIAL_DATA = [
+  {
+    name: "BIHARIJI AUTO SERVICE STATION",
+    decTarget: 35.0,
+    q3Target: 95.0,
+    q2Cat: "2",
+    secMet: "yes",
+    oct: { total: 20.004, elig: 20.004, premium: 0.898, aspirational: 2.418, mass: 1.300, silver: 14.968, industrial: 0.420, special: 0.000, eb_amt: 7099.0 },
+    nov: { total: 41.221, elig: 41.221, premium: 12.998, aspirational: 10.480, mass: 12.365, silver: 4.594, industrial: 0.784, special: 0.000, eb_amt: 29519.5 },
+    decExcel: { total: 0, elig: 0, premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb1: 0, eb2: 0, eb3: 0, eb4: 0 },
+    decPlan: { premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb1: 0, eb2: 0, eb3: 0, eb4: 0 }
+  },
+  {
+    name: "NALATESWARI LUBRICANTS",
+    decTarget: 55.0,
+    q3Target: 160.0,
+    q2Cat: "2",
+    secMet: "yes",
+    oct: { total: 42.060, elig: 27.360, premium: 10.700, aspirational: 9.990, mass: 1.750, silver: 2.420, industrial: 2.500, special: 14.700, eb_amt: 0.0 },
+    nov: { total: 65.879, elig: 60.879, premium: 0.430, aspirational: 19.259, mass: 19.430, silver: 2.520, industrial: 19.240, special: 5.000, eb_amt: 36224.0 },
+    decExcel: { total: 0, elig: 0, premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb1: 0, eb2: 0, eb3: 0, eb4: 0 },
+    decPlan: { premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb1: 0, eb2: 0, eb3: 0, eb4: 0 }
+  },
+  {
+    name: "SMG TRADES",
+    decTarget: 15.0,
+    q3Target: 40.0,
+    q2Cat: "1",
+    secMet: "yes",
+    oct: { total: 10.035, elig: 10.035, premium: 1.470, aspirational: 4.000, mass: 3.965, silver: 0.600, industrial: 0.000, special: 0.000, eb_amt: 7770.0 },
+    nov: { total: 16.030, elig: 16.030, premium: 1.532, aspirational: 2.796, mass: 11.546, silver: 0.156, industrial: 0.000, special: 0.000, eb_amt: 6480.0 },
+    decExcel: { total: 0, elig: 0, premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb1: 0, eb2: 0, eb3: 0, eb4: 0 },
+    decPlan: { premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb1: 0, eb2: 0, eb3: 0, eb4: 0 }
+  },
+  {
+    name: "Swastik Automobiles",
+    decTarget: 10.0,
+    q3Target: 27.0,
+    q2Cat: "1",
+    secMet: "yes",
+    oct: { total: 8.068, elig: 8.068, premium: 0.200, aspirational: 3.830, mass: 2.730, silver: 1.148, industrial: 0.160, special: 0.000, eb_amt: 4065.0 },
+    nov: { total: 9.053, elig: 9.053, premium: 0.420, aspirational: 2.420, mass: 5.103, silver: 0.420, industrial: 0.690, special: 0.000, eb_amt: 2235.0 },
+    decExcel: { total: 0, elig: 0, premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb1: 0, eb2: 0, eb3: 0, eb4: 0 },
+    decPlan: { premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb1: 0, eb2: 0, eb3: 0, eb4: 0 }
+  },
+  {
+    name: "Takshvi Co",
+    decTarget: 22.0,
+    q3Target: 62.0,
+    q2Cat: "2",
+    secMet: "yes",
+    oct: { total: 20.043, elig: 20.043, premium: 2.880, aspirational: 3.520, mass: 13.463, silver: 0.180, industrial: 0.000, special: 0.000, eb_amt: 14455.0 },
+    nov: { total: 20.058, elig: 20.058, premium: 4.330, aspirational: 6.034, mass: 8.474, silver: 0.420, industrial: 0.800, special: 0.000, eb_amt: 17001.0 },
+    decExcel: { total: 0, elig: 0, premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb1: 0, eb2: 0, eb3: 0, eb4: 0 },
+    decPlan: { premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb1: 0, eb2: 0, eb3: 0, eb4: 0 }
+  }
+];
 
-        const isMonthlyHydraEligible = hydraPct < 30;
-        const hydraElem = document.getElementById(hydraStatusId);
-        hydraElem.innerText = `Hydrashakti: ${hydraPct}% (MPI ${isMonthlyHydraEligible ? 'Eligible: <30%' : 'Ineligible: ≥30%'})`;
-        hydraElem.className = `text-[10px] mt-0.5 font-medium ${isMonthlyHydraEligible ? 'text-emerald-600' : 'text-red-500'}`;
+let appState = {
+  stockists: JSON.parse(JSON.stringify(INITIAL_DATA)),
+  manualLogs: [],
+  lastUpdated: "Oct–Nov 2026 Base File"
+};
 
-        return { premVol, massVol, hydraVol, aspVol, otherVol, isMonthlyHydraEligible };
+let mixChartInstance = null;
+let payoutChartInstance = null;
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && Array.isArray(parsed.stockists) && parsed.stockists.length > 0) {
+        appState = parsed;
       }
-
-      const oct = processMonth(upliftOct, targetOct, premOctPct, massOctPct, hydraOctPct, aspOctPct, 'premVolOct', 'massVolOct', 'hydraVolOct', 'aspVolOct', 'hydraStatusOct', 'otherOctTag', 'octAchTag', 'exceedAlertOct');
-      const nov = processMonth(upliftNov, targetNov, premNovPct, massNovPct, hydraNovPct, aspNovPct, 'premVolNov', 'massVolNov', 'hydraVolNov', 'aspVolNov', 'hydraStatusNov', 'otherNovTag', 'novAchTag', 'exceedAlertNov');
-      const dec = processMonth(upliftDec, targetDec, premDecPct, massDecPct, hydraDecPct, aspDecPct, 'premVolDec', 'massVolDec', 'hydraVolDec', 'aspVolDec', 'hydraStatusDec', 'otherDecTag', 'decAchTag', 'exceedAlertDec');
-
-      // Consolidated Quarter Volumes
-      const totTargetQtr = targetOct + targetNov + targetDec;
-      const totUpliftQtr = upliftOct + upliftNov + upliftDec;
-      const qtrAchPct = totTargetQtr > 0 ? (totUpliftQtr / totTargetQtr) * 100 : 0;
-
-      const totPremVolQtr = oct.premVol + nov.premVol + dec.premVol;
-      const totMassVolQtr = oct.massVol + nov.massVol + dec.massVol;
-      const totHydraVolQtr = oct.hydraVol + nov.hydraVol + dec.hydraVol;
-      const totAspVolQtr = oct.aspVol + nov.aspVol + dec.aspVol;
-      const totOtherVolQtr = oct.otherVol + nov.otherVol + dec.otherVol;
-      const totNonSpecialVolQtr = totUpliftQtr - totHydraVolQtr;
-
-      const qtrPremPct = totUpliftQtr > 0 ? (totPremVolQtr / totUpliftQtr) * 100 : 0;
-      
-      // Cumulative Hydrashakti share across the entire quarter
-      const qtrHydraPct = totUpliftQtr > 0 ? (totHydraVolQtr / totUpliftQtr) * 100 : 0;
-      const isQtrHydraEligible = qtrHydraPct < 30;
-
-      document.getElementById('totTargetQuarter').innerText = `${Math.round(totTargetQtr).toLocaleString()} L`;
-      document.getElementById('totUpliftQuarter').innerText = `${Math.round(totUpliftQtr).toLocaleString()} L`;
-      
-      const hydraQtrTag = document.getElementById('totHydraQuarterTag');
-      hydraQtrTag.innerText = `${qtrHydraPct.toFixed(1)}% (${isQtrHydraEligible ? 'QPI Eligible: <30%' : 'QPI Ineligible: ≥30%'})`;
-      hydraQtrTag.className = `font-bold px-2 py-0.5 rounded ml-1 ${isQtrHydraEligible ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`;
-
-      const qtrAchTag = document.getElementById('quarterAchTag');
-      qtrAchTag.innerText = `${qtrAchPct.toFixed(1)}%`;
-      qtrAchTag.className = `font-black px-2 py-0.5 rounded ml-1 ${qtrAchPct >= 100 ? 'bg-emerald-200 text-emerald-900' : 'bg-red-200 text-red-900'}`;
-
-      // Early Bird Validation & Rate
-      const totalEbPct = eb1Pct + eb2Pct + eb3Pct + eb4Pct;
-      const ebTag = document.getElementById('ebSumTag');
-      ebTag.innerText = `${totalEbPct}%`;
-      ebTag.className = totalEbPct === 100 ? 'text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800' : 'text-xs font-bold px-2 py-0.5 rounded bg-red-100 text-red-800';
-      document.getElementById('ebShareAlert').classList.toggle('hidden', totalEbPct === 100);
-
-      const avgEarlyBirdRate = ((eb1Pct * 1.50) + (eb2Pct * 1.00) + (eb3Pct * 0.50) + (eb4Pct * 0.00)) / 100;
-
-      // 1. Special Scheme on Mass Grades: Differential Trade Discount
-      let totalSlabPct = 2.50;
-      const qtrTargetAchieved = totUpliftQtr >= totTargetQtr;
-
-      if (qtrTargetAchieved) {
-        if (qtrPremPct > 12 || totPremVolQtr >= 40000) {
-          totalSlabPct = 5.00;
-        } else if (qtrPremPct > 10 || totPremVolQtr >= 35000) {
-          totalSlabPct = 4.50;
-        } else if (qtrPremPct > 8 || totPremVolQtr >= 25000) {
-          totalSlabPct = 3.50;
-        }
-      }
-
-      const diffMassPct = totalSlabPct - 2.50;
-      const diffMassPerLtr = (DLP_MASS * diffMassPct) / 100;
-
-      const massDiffOctAmt = oct.massVol * diffMassPerLtr;
-      const massDiffNovAmt = nov.massVol * diffMassPerLtr;
-      const massDiffDecAmt = dec.massVol * diffMassPerLtr;
-      const massDiffQtrAmt = massDiffOctAmt + massDiffNovAmt + massDiffDecAmt;
-
-      // 2. Early Bird Incentive (Payable on Non-Special Grades)
-      const nonSpecialVolOct = upliftOct - oct.hydraVol;
-      const nonSpecialVolNov = upliftNov - nov.hydraVol;
-      const nonSpecialVolDec = upliftDec - dec.hydraVol;
-
-      const ebOctAmt = nonSpecialVolOct * avgEarlyBirdRate;
-      const ebNovAmt = nonSpecialVolNov * avgEarlyBirdRate;
-      const ebDecAmt = nonSpecialVolDec * avgEarlyBirdRate;
-      const ebQtrAmt = ebOctAmt + ebNovAmt + ebDecAmt;
-
-      // 3. Monthly Performance Incentive (MPI)
-      const mpiOctEligible = (upliftOct >= targetOct) && oct.isMonthlyHydraEligible;
-      const mpiNovEligible = (upliftNov >= targetNov) && nov.isMonthlyHydraEligible;
-      const mpiDecEligible = (upliftDec >= targetDec) && dec.isMonthlyHydraEligible;
-
-      const mpiOctAmt = mpiOctEligible ? nonSpecialVolOct * 1.00 : 0;
-      const mpiNovAmt = mpiNovEligible ? nonSpecialVolNov * 1.00 : 0;
-      const mpiDecAmt = mpiDecEligible ? nonSpecialVolDec * 1.00 : 0;
-      const mpiQtrAmt = mpiOctAmt + mpiNovAmt + mpiDecAmt;
-
-      // 4. Quarterly Stockist Category Incentive
-      // Applicable strictly on volume of Premium & Aspirational grades uplifted during Oct-Dec 2026
-      const qtrPremAndAspVol = totPremVolQtr + totAspVolQtr;
-      const stockistCatQtrAmt = qtrPremAndAspVol * stockistCatRate;
-
-      // 5. Quarterly Performance Incentive (QPI)
-      let qpiRate = 0;
-      if (qtrTargetAchieved && isQtrHydraEligible) {
-        qpiRate += 1.00;
-        if (achieveSecTarget) qpiRate += 1.00;
-      }
-      const qpiQtrAmt = totNonSpecialVolQtr * qpiRate;
-
-      // Mass Grade Net Benefit per Litre
-      const massDirectMarginsPerLtr = diffMassPerLtr + avgEarlyBirdRate + (totNonSpecialVolQtr > 0 ? (mpiQtrAmt / totNonSpecialVolQtr) : 0) + qpiRate;
-
-      // Top Cards Update
-      const catNames = { '2': 'Premium Stockist', '1': 'Aspirational Stockist', '0': 'Mass Stockist' };
-      document.getElementById('resStockistCat').innerText = `Rs. ${Math.round(stockistCatQtrAmt).toLocaleString('en-IN')}`;
-      document.getElementById('stockistCatStatus').innerText = `${catNames[stockistCatRate]} (@ Rs. ${stockistCatRate}/L on ${Math.round(qtrPremAndAspVol).toLocaleString()} L)`;
-
-      const monthsMetCount = (mpiOctEligible ? 1 : 0) + (mpiNovEligible ? 1 : 0) + (mpiDecEligible ? 1 : 0);
-      document.getElementById('resMpiTotal').innerText = `Rs. ${Math.round(mpiQtrAmt).toLocaleString('en-IN')}`;
-      document.getElementById('mpiStatusDesc').innerText = `${monthsMetCount} of 3 months met targets & monthly Hydra < 30%`;
-
-      document.getElementById('resQpi').innerText = `Rs. ${Math.round(qpiQtrAmt).toLocaleString('en-IN')}`;
-      document.getElementById('qpiStatusDesc').innerText = qpiRate > 0 
-        ? `Rs. ${qpiRate.toFixed(2)}/Ltr on non-special volume (Qtr Hydra ${qtrHydraPct.toFixed(1)}% < 30%)` 
-        : (isQtrHydraEligible ? 'Quarterly sales target not achieved' : `Ineligible: Quarterly Hydra (${qtrHydraPct.toFixed(1)}%) ≥ 30%`);
-
-      const grandTotalQtr = massDiffQtrAmt + ebQtrAmt + mpiQtrAmt + stockistCatQtrAmt + qpiQtrAmt;
-      document.getElementById('resTotalQuarterly').innerText = `Rs. ${Math.round(grandTotalQtr).toLocaleString('en-IN')}`;
-
-      // Return on Mass Grade Panel
-      document.getElementById('massDiffBadge').innerText = `Diff Rebate: +${diffMassPct.toFixed(2)}% (${totalSlabPct}% - 2.5%)`;
-      document.getElementById('massDiffPerLtr').innerText = `Rs. ${diffMassPerLtr.toFixed(2)}`;
-      document.getElementById('massDiffQuarterly').innerText = `Rs. ${Math.round(massDiffQtrAmt).toLocaleString('en-IN')}`;
-      document.getElementById('massTotalPerLtr').innerText = `Rs. ${massDirectMarginsPerLtr.toFixed(2)} / L`;
-      document.getElementById('massSchemeNote').innerText = qtrTargetAchieved 
-        ? `Quarterly target achieved! Slab applied: ${totalSlabPct.toFixed(2)}% (Prem Share: ${qtrPremPct.toFixed(1)}% / ${Math.round(totPremVolQtr).toLocaleString()} L). Differential rebate passed via SAP: ${diffMassPct.toFixed(2)}% (Rs. ${diffMassPerLtr.toFixed(2)}/Ltr).`
-        : `Quarterly target missed; Mass discount remains at invoice rate of 2.50% (No post-scheme differential rebate).`;
-
-      // Breakdown Table
-      document.getElementById('calcMassDiffLabel').innerText = `+${diffMassPct.toFixed(2)}% (${totalSlabPct}% - 2.5%) on Rs. ${DLP_MASS} DLP (Rs. ${diffMassPerLtr.toFixed(2)}/Ltr)`;
-      document.getElementById('rowMassOct').innerText = `Rs. ${Math.round(massDiffOctAmt).toLocaleString('en-IN')}`;
-      document.getElementById('rowMassNov').innerText = `Rs. ${Math.round(massDiffNovAmt).toLocaleString('en-IN')}`;
-      document.getElementById('rowMassDec').innerText = `Rs. ${Math.round(massDiffDecAmt).toLocaleString('en-IN')}`;
-      document.getElementById('rowMassTot').innerText = `Rs. ${Math.round(massDiffQtrAmt).toLocaleString('en-IN')}`;
-
-      document.getElementById('calcEbLabel').innerText = `Avg Rs. ${avgEarlyBirdRate.toFixed(2)}/Ltr on non-special volume`;
-      document.getElementById('rowEbOct').innerText = `Rs. ${Math.round(ebOctAmt).toLocaleString('en-IN')}`;
-      document.getElementById('rowEbNov').innerText = `Rs. ${Math.round(ebNovAmt).toLocaleString('en-IN')}`;
-      document.getElementById('rowEbDec').innerText = `Rs. ${Math.round(ebDecAmt).toLocaleString('en-IN')}`;
-      document.getElementById('rowEbTot').innerText = `Rs. ${Math.round(ebQtrAmt).toLocaleString('en-IN')}`;
-
-      document.getElementById('rowMpiOct').innerText = mpiOctEligible ? `Rs. ${Math.round(mpiOctAmt).toLocaleString('en-IN')}` : `Rs. 0 (${upliftOct < targetOct ? 'Target missed' : 'Hydra ≥ 30%'})`;
-      document.getElementById('rowMpiNov').innerText = mpiNovEligible ? `Rs. ${Math.round(mpiNovAmt).toLocaleString('en-IN')}` : `Rs. 0 (${upliftNov < targetNov ? 'Target missed' : 'Hydra ≥ 30%'})`;
-      document.getElementById('rowMpiDec').innerText = mpiDecEligible ? `Rs. ${Math.round(mpiDecAmt).toLocaleString('en-IN')}` : `Rs. 0 (${upliftDec < targetDec ? 'Target missed' : 'Hydra ≥ 30%'})`;
-      document.getElementById('rowMpiTot').innerText = `Rs. ${Math.round(mpiQtrAmt).toLocaleString('en-IN')}`;
-
-      document.getElementById('calcStockistCatLabel').innerText = `Rs. ${stockistCatRate}/Ltr on Q3 Premium & Aspirational volume (${Math.round(qtrPremAndAspVol).toLocaleString()} L)`;
-      document.getElementById('rowStockistCatTot').innerText = `Rs. ${Math.round(stockistCatQtrAmt).toLocaleString('en-IN')}`;
-
-      document.getElementById('calcQpiLabel').innerText = qpiRate > 0 
-        ? `Earned @ Rs. ${qpiRate.toFixed(2)}/Ltr on non-special volume (${Math.round(totNonSpecialVolQtr).toLocaleString()} L | Qtr Hydra: ${qtrHydraPct.toFixed(1)}%)` 
-        : (isQtrHydraEligible ? 'Target conditions not met' : `Ineligible: Quarterly Hydra ${qtrHydraPct.toFixed(1)}% ≥ 30%`);
-      document.getElementById('rowQpiTot').innerText = `Rs. ${Math.round(qpiQtrAmt).toLocaleString('en-IN')}`;
-
-      // Monthly Totals
-      const totOct = massDiffOctAmt + ebOctAmt + mpiOctAmt;
-      const totNov = massDiffNovAmt + ebNovAmt + mpiNovAmt;
-      const totDec = massDiffDecAmt + ebDecAmt + mpiDecAmt;
-
-      document.getElementById('rowTotOct').innerText = `Rs. ${Math.round(totOct).toLocaleString('en-IN')}`;
-      document.getElementById('rowTotNov').innerText = `Rs. ${Math.round(totNov).toLocaleString('en-IN')}`;
-      document.getElementById('rowTotDec').innerText = `Rs. ${Math.round(totDec).toLocaleString('en-IN')}`;
-      document.getElementById('rowGrandTot').innerText = `Rs. ${Math.round(grandTotalQtr).toLocaleString('en-IN')}`;
     }
+  } catch (e) { console.warn("Storage load failed:", e); }
+}
 
-    // Attach Listeners
-    [
-      'targetOct', 'upliftOct', 'premOct', 'massOct', 'hydraOct', 'aspOct',
-      'targetNov', 'upliftNov', 'premNov', 'massNov', 'hydraNov', 'aspNov',
-      'targetDec', 'upliftDec', 'premDec', 'massDec', 'hydraDec', 'aspDec',
-      'stockistCat', 'eb1', 'eb2', 'eb3', 'eb4', 'achieveSecTarget'
-    ].forEach(id => document.getElementById(id).addEventListener('input', calc));
+function persistState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  } catch (e) { console.warn("Storage save failed:", e); }
+}
 
-    calc();
-  </script>
+function fmtINR(n) { return "₹" + Math.round(n).toLocaleString("en-IN"); }
+function fmtKL(n) { return Number(n || 0).toFixed(3); }
+
+// Combine Dec Excel actuals + any manual quick-logged Dec invoices
+function getCombinedDecActual(s) {
+  const res = { ...s.decExcel };
+  appState.manualLogs.filter(l => l.stockist.toLowerCase() === s.name.toLowerCase()).forEach(l => {
+    const kl = parseFloat(l.kl) || 0;
+    const cat = l.cat.toLowerCase();
+    const day = parseInt(l.date.split("-")[2]) || 28;
+    const isElig = cat !== "special";
+    res.total += kl;
+    if (isElig) {
+      res.elig += kl;
+      if (day <= 15) res.eb1 += kl;
+      else if (day <= 20) res.eb2 += kl;
+      else if (day <= 25) res.eb3 += kl;
+      else res.eb4 += kl;
+    }
+    res[cat] = (res[cat] || 0) + kl;
+  });
+  return res;
+}
+
+// Compute optimal remaining Dec plan to achieve max profit given Oct+Nov + Dec Billed so far
+function computeOptimalRemainingPlan(s) {
+  const decAct = getCombinedDecActual(s);
+  const octNovTot = s.oct.total + s.nov.total;
+  const octNovPrem = s.oct.premium + s.nov.premium;
+
+  const currDecTot = decAct.total;
+  const currDecPrem = decAct.premium;
+  const currDecAsp = decAct.aspirational;
+
+  const remForDecTgt = Math.max(0, s.decTarget - currDecTot);
+  const remForQ3Tgt = Math.max(0, s.q3Target - (octNovTot + currDecTot));
+  let remTotalNeeded = Math.max(remForDecTgt, remForQ3Tgt);
+
+  // Target 1: Q3 Premium Share > 12.0% (or > 40 KL, whichever lower)
+  const targetQ3Prem = Math.min(40.01, (octNovTot + currDecTot + remTotalNeeded) * 0.1205);
+  let remPremNeeded = Math.max(0, targetQ3Prem - (octNovPrem + currDecPrem));
+
+  // Target 2: Dec Aspirational Share >= 60.0% of Final Dec Total
+  let finalDecTot = currDecTot + remTotalNeeded;
+  let remAspNeeded = Math.max(0, 0.60 * finalDecTot - currDecAsp);
+
+  // If remPremNeeded + remAspNeeded > remTotalNeeded, expand remTotalNeeded so both thresholds can coexist!
+  if (remPremNeeded + remAspNeeded > remTotalNeeded + 0.001) {
+    // We need: currDecAsp + remAsp = 0.60 * (currDecTot + remTot)
+    // and: octNovPrem + currDecPrem + remPrem = 0.1205 * (octNovTot + currDecTot + remTot)
+    // with remPrem + remAsp <= remTot => 0.40*(currDecTot + remTot) - currDecAsp >= 0.1205*(octNovTot + currDecTot + remTot) - (octNovPrem + currDecPrem)
+    const rhs = (0.1205 * octNovTot - octNovPrem - currDecPrem) + currDecAsp - 0.2795 * currDecTot;
+    const minRemTot = Math.max(remTotalNeeded, rhs / 0.2795);
+    remTotalNeeded = Math.ceil(minRemTot * 10) / 10;
+    finalDecTot = currDecTot + remTotalNeeded;
+    remPremNeeded = Math.ceil(Math.max(0, Math.min(40.01, 0.1205 * (octNovTot + finalDecTot)) - (octNovPrem + currDecPrem)) * 10) / 10;
+    remAspNeeded = Math.ceil(Math.max(0, 0.60 * finalDecTot - currDecAsp) * 10) / 10;
+  } else {
+    remPremNeeded = Math.ceil(remPremNeeded * 10) / 10;
+    remAspNeeded = Math.ceil(remAspNeeded * 10) / 10;
+    remTotalNeeded = Math.ceil(remTotalNeeded * 10) / 10;
+  }
+
+  const remMassNeeded = Math.max(0, +(remTotalNeeded - remPremNeeded - remAspNeeded).toFixed(3));
+  const finalRemTotal = +(remPremNeeded + remAspNeeded + remMassNeeded).toFixed(3);
+
+  return {
+    remTotal: finalRemTotal,
+    remPrem: remPremNeeded,
+    remAsp: remAspNeeded,
+    remMass: remMassNeeded,
+    remForDecTgt: +remForDecTgt.toFixed(3),
+    remForQ3Tgt: +remForQ3Tgt.toFixed(3)
+  };
+}
+
+function initUI() {
+  const sel = document.getElementById("stockistSelect");
+  const qSel = document.getElementById("qInvStockist");
+  const prevIdx = sel.value || 0;
+  sel.innerHTML = "";
+  qSel.innerHTML = "";
+
+  appState.stockists.forEach((s, idx) => {
+    const opt = document.createElement("option");
+    opt.value = idx;
+    opt.textContent = s.name;
+    sel.appendChild(opt);
+
+    const opt2 = document.createElement("option");
+    opt2.value = s.name;
+    opt2.textContent = s.name;
+    qSel.appendChild(opt2);
+  });
+
+  sel.value = prevIdx < appState.stockists.length ? prevIdx : 0;
+  document.getElementById("dataStatusBadge").textContent = "Data: " + appState.lastUpdated;
+  onStockistChange();
+  renderAllMatrix();
+  renderManualLogs();
+}
+
+function onStockistChange() {
+  const idx = parseInt(document.getElementById("stockistSelect").value) || 0;
+  const s = appState.stockists[idx];
+  const decAct = getCombinedDecActual(s);
+
+  document.getElementById("stockistPill").textContent = s.name;
+  document.getElementById("decTargetInput").value = s.decTarget;
+  document.getElementById("q3TargetInput").value = s.q3Target;
+  document.getElementById("q2CatSelect").value = s.q2Cat;
+  document.getElementById("secTargetSelect").value = s.secMet || "yes";
+
+  // Oct Actuals
+  document.getElementById("octPrem").textContent = fmtKL(s.oct.premium);
+  document.getElementById("octAsp").textContent = fmtKL(s.oct.aspirational);
+  document.getElementById("octMass").textContent = fmtKL(s.oct.mass);
+  document.getElementById("octSilv").textContent = fmtKL(s.oct.silver);
+  document.getElementById("octInd").textContent = fmtKL(s.oct.industrial);
+  document.getElementById("octSpec").textContent = fmtKL(s.oct.special);
+  document.getElementById("octTot").textContent = fmtKL(s.oct.total);
+  document.getElementById("octElig").textContent = fmtKL(s.oct.elig);
+
+  // Nov Actuals
+  document.getElementById("novPrem").textContent = fmtKL(s.nov.premium);
+  document.getElementById("novAsp").textContent = fmtKL(s.nov.aspirational);
+  document.getElementById("novMass").textContent = fmtKL(s.nov.mass);
+  document.getElementById("novSilv").textContent = fmtKL(s.nov.silver);
+  document.getElementById("novInd").textContent = fmtKL(s.nov.industrial);
+  document.getElementById("novSpec").textContent = fmtKL(s.nov.special);
+  document.getElementById("novTot").textContent = fmtKL(s.nov.total);
+  document.getElementById("novElig").textContent = fmtKL(s.nov.elig);
+
+  // Dec Billed Actuals
+  document.getElementById("decActPrem").textContent = fmtKL(decAct.premium);
+  document.getElementById("decActAsp").textContent = fmtKL(decAct.aspirational);
+  document.getElementById("decActMass").textContent = fmtKL(decAct.mass);
+  document.getElementById("decActSilv").textContent = fmtKL(decAct.silver);
+  document.getElementById("decActInd").textContent = fmtKL(decAct.industrial);
+  document.getElementById("decActSpec").textContent = fmtKL(decAct.special);
+  document.getElementById("decActTot").textContent = fmtKL(decAct.total);
+  document.getElementById("decActElig").textContent = fmtKL(decAct.elig);
+
+  document.getElementById("decActEb1").textContent = fmtKL(decAct.eb1);
+  document.getElementById("decActEb2").textContent = fmtKL(decAct.eb2);
+  document.getElementById("decActEb3").textContent = fmtKL(decAct.eb3);
+  document.getElementById("decActEb4").textContent = fmtKL(decAct.eb4);
+
+  // Load saved Dec Plan (or auto-plan if completely empty)
+  const p = s.decPlan || { premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb1: 0, eb2: 0, eb3: 0, eb4: 0 };
+  const hasPlan = (p.premium + p.aspirational + p.mass + p.silver + p.industrial + p.special) > 0;
+  if (!hasPlan && decAct.total === 0) {
+    autoFillRemainingForMaxProfit();
+  } else {
+    document.getElementById("planPrem").value = p.premium;
+    document.getElementById("planAsp").value = p.aspirational;
+    document.getElementById("planMass").value = p.mass;
+    document.getElementById("planSilv").value = p.silver;
+    document.getElementById("planInd").value = p.industrial;
+    document.getElementById("planSpec").value = p.special;
+    document.getElementById("planEb1").value = p.eb1;
+    document.getElementById("planEb2").value = p.eb2;
+    document.getElementById("planEb3").value = p.eb3;
+    document.getElementById("planEb4").value = p.eb4;
+    recalculate();
+  }
+}
+
+function autoFillRemainingForMaxProfit() {
+  const idx = parseInt(document.getElementById("stockistSelect").value) || 0;
+  const s = appState.stockists[idx];
+  s.decTarget = parseFloat(document.getElementById("decTargetInput").value) || 0;
+  s.q3Target = parseFloat(document.getElementById("q3TargetInput").value) || 0;
+
+  const opt = computeOptimalRemainingPlan(s);
+  document.getElementById("planPrem").value = opt.remPrem;
+  document.getElementById("planAsp").value = opt.remAsp;
+  document.getElementById("planMass").value = opt.remMass;
+  document.getElementById("planSilv").value = 0;
+  document.getElementById("planInd").value = 0;
+  document.getElementById("planSpec").value = 0;
+
+  document.getElementById("planEb1").value = opt.remTotal;
+  document.getElementById("planEb2").value = 0;
+  document.getElementById("planEb3").value = 0;
+  document.getElementById("planEb4").value = 0;
+
+  saveAndRecalc();
+}
+
+function clearDecPlan() {
+  ["planPrem", "planAsp", "planMass", "planSilv", "planInd", "planSpec", "planEb1", "planEb2", "planEb3", "planEb4"].forEach(id => {
+    document.getElementById(id).value = 0;
+  });
+  saveAndRecalc();
+}
+
+function saveAndRecalc() {
+  const idx = parseInt(document.getElementById("stockistSelect").value) || 0;
+  const s = appState.stockists[idx];
+  s.decTarget = parseFloat(document.getElementById("decTargetInput").value) || 0;
+  s.q3Target = parseFloat(document.getElementById("q3TargetInput").value) || 0;
+  s.q2Cat = document.getElementById("q2CatSelect").value;
+  s.secMet = document.getElementById("secTargetSelect").value;
+
+  s.decPlan = {
+    premium: parseFloat(document.getElementById("planPrem").value) || 0,
+    aspirational: parseFloat(document.getElementById("planAsp").value) || 0,
+    mass: parseFloat(document.getElementById("planMass").value) || 0,
+    silver: parseFloat(document.getElementById("planSilv").value) || 0,
+    industrial: parseFloat(document.getElementById("planInd").value) || 0,
+    special: parseFloat(document.getElementById("planSpec").value) || 0,
+    eb1: parseFloat(document.getElementById("planEb1").value) || 0,
+    eb2: parseFloat(document.getElementById("planEb2").value) || 0,
+    eb3: parseFloat(document.getElementById("planEb3").value) || 0,
+    eb4: parseFloat(document.getElementById("planEb4").value) || 0
+  };
+  persistState();
+  recalculate();
+  renderAllMatrix();
+}
+
+function calculateStockistMetrics(s, massDlp = 292) {
+  const decAct = getCombinedDecActual(s);
+  const p = s.decPlan || { premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb1: 0, eb2: 0, eb3: 0, eb4: 0 };
+
+  const decPrem = decAct.premium + p.premium;
+  const decAsp = decAct.aspirational + p.aspirational;
+  const decMass = decAct.mass + p.mass;
+  const decSilv = decAct.silver + p.silver;
+  const decInd = decAct.industrial + p.industrial;
+  const decSpec = decAct.special + p.special;
+
+  const decTot = decPrem + decAsp + decMass + decSilv + decInd + decSpec;
+  const decElig = decPrem + decAsp + decMass + decSilv + decInd;
+
+  const q3Prem = s.oct.premium + s.nov.premium + decPrem;
+  const q3Asp = s.oct.aspirational + s.nov.aspirational + decAsp;
+  const q3Mass = s.oct.mass + s.nov.mass + decMass;
+  const q3Silv = s.oct.silver + s.nov.silver + decSilv;
+  const q3Ind = s.oct.industrial + s.nov.industrial + decInd;
+  const q3Spec = s.oct.special + s.nov.special + decSpec;
+  const q3Tot = s.oct.total + s.nov.total + decTot;
+  const q3Elig = s.oct.elig + s.nov.elig + decElig;
+
+  const decTgtMet = decTot >= s.decTarget && s.decTarget > 0;
+  const decAspShare = decTot > 0 ? (decAsp / decTot) * 100 : 0;
+  const mpiBaseRate = decTgtMet ? 1.0 : 0.0;
+  const mpiAspRate = (decTgtMet && decAspShare >= 60.0) ? 1.0 : 0.0;
+  const mpiPayout = decElig * 1000 * (mpiBaseRate + mpiAspRate);
+
+  const q3TgtMet = q3Tot >= s.q3Target && s.q3Target > 0;
+  const qpiPrimRate = q3TgtMet ? 1.0 : 0.0;
+  const qpiSecRate = (q3TgtMet && (s.secMet || "yes") === "yes") ? 1.0 : 0.0;
+  const qpiPayout = q3Elig * 1000 * (qpiPrimRate + qpiSecRate);
+
+  const eb1Tot = decAct.eb1 + p.eb1;
+  const eb2Tot = decAct.eb2 + p.eb2;
+  const eb3Tot = decAct.eb3 + p.eb3;
+  const ebDecAmt = (eb1Tot * 1.5 + eb2Tot * 1.0 + eb3Tot * 0.5) * 1000;
+  const ebOctNovAmt = s.oct.eb_amt + s.nov.eb_amt;
+
+  const q2Rate = parseFloat(s.q2Cat) || 0;
+  const q3FocusVol = q3Prem + q3Asp;
+  const focusPayout = q3FocusVol * 1000 * q2Rate;
+
+  const q3PremShare = q3Tot > 0 ? (q3Prem / q3Tot) * 100 : 0;
+  let massTdTotal = 2.5, massExtraPct = 0.0, massVolCap = 0;
+  if (q3TgtMet) {
+    if (q3PremShare > 12.0) { massTdTotal = 5.0; massExtraPct = 2.5; massVolCap = 40; }
+    else if (q3PremShare > 10.0) { massTdTotal = 4.5; massExtraPct = 2.0; massVolCap = 35; }
+    else if (q3PremShare > 8.0) { massTdTotal = 3.5; massExtraPct = 1.0; massVolCap = 25; }
+  }
+  const eligibleMassRebateVol = massVolCap > 0 ? Math.min(q3Mass, massVolCap) : 0;
+  const massRebateAmt = eligibleMassRebateVol * 1000 * massDlp * (massExtraPct / 100);
+
+  const decDirectTotal = mpiPayout + ebDecAmt;
+  const q3GrandTotal = mpiPayout + qpiPayout + ebOctNovAmt + ebDecAmt + focusPayout + massRebateAmt;
+
+  return {
+    decAct, p, decPrem, decAsp, decMass, decSilv, decInd, decSpec, decTot, decElig,
+    q3Prem, q3Asp, q3Mass, q3Silv, q3Ind, q3Spec, q3Tot, q3Elig,
+    decTgtMet, decAspShare, mpiBaseRate, mpiAspRate, mpiPayout,
+    q3TgtMet, qpiPrimRate, qpiSecRate, qpiPayout,
+    eb1Tot, eb2Tot, eb3Tot, ebDecAmt, ebOctNovAmt,
+    q2Rate, q3FocusVol, focusPayout,
+    q3PremShare, massTdTotal, massExtraPct, massVolCap, eligibleMassRebateVol, massRebateAmt,
+    decDirectTotal, q3GrandTotal
+  };
+}
+
+function recalculate() {
+  const idx = parseInt(document.getElementById("stockistSelect").value) || 0;
+  const s = appState.stockists[idx];
+  const massDlp = parseFloat(document.getElementById("massDlpInput").value) || 292;
+  const m = calculateStockistMetrics(s, massDlp);
+
+  // Plan column totals
+  const planTot = m.p.premium + m.p.aspirational + m.p.mass + m.p.silver + m.p.industrial + m.p.special;
+  const planElig = m.p.premium + m.p.aspirational + m.p.mass + m.p.silver + m.p.industrial;
+  document.getElementById("planTot").textContent = fmtKL(planTot);
+  document.getElementById("planElig").textContent = fmtKL(planElig);
+
+  // Q3 column totals & shares
+  document.getElementById("q3Prem").textContent = fmtKL(m.q3Prem);
+  document.getElementById("q3Asp").textContent = fmtKL(m.q3Asp);
+  document.getElementById("q3Mass").textContent = fmtKL(m.q3Mass);
+  document.getElementById("q3Silv").textContent = fmtKL(m.q3Silv);
+  document.getElementById("q3Ind").textContent = fmtKL(m.q3Ind);
+  document.getElementById("q3Spec").textContent = fmtKL(m.q3Spec);
+  document.getElementById("q3Tot").textContent = fmtKL(m.q3Tot);
+  document.getElementById("q3Elig").textContent = fmtKL(m.q3Elig);
+
+  const pct = (v, t) => t > 0 ? ((v / t) * 100).toFixed(1) + "%" : "0.0%";
+  document.getElementById("q3PremPct").textContent = pct(m.q3Prem, m.q3Tot);
+  document.getElementById("q3AspPct").textContent = pct(m.q3Asp, m.q3Tot);
+  document.getElementById("q3MassPct").textContent = pct(m.q3Mass, m.q3Tot);
+  document.getElementById("q3SilvPct").textContent = pct(m.q3Silv, m.q3Tot);
+  document.getElementById("q3IndPct").textContent = pct(m.q3Ind, m.q3Tot);
+  document.getElementById("q3SpecPct").textContent = pct(m.q3Spec, m.q3Tot);
+  document.getElementById("q3EligPct").textContent = pct(m.q3Elig, m.q3Tot);
+
+  // KPI Cards & Progress Bars
+  document.getElementById("kpiDecProgress").textContent = `${m.decTot.toFixed(2)} / ${s.decTarget.toFixed(1)} KL`;
+  document.getElementById("kpiDecBreakdown").textContent = `Billed: ${m.decAct.total.toFixed(2)} KL | Planned: ${planTot.toFixed(2)} KL`;
+  const decPct = s.decTarget > 0 ? Math.min(100, (m.decTot / s.decTarget) * 100) : 0;
+  document.getElementById("progDecBar").style.width = decPct + "%";
+  document.getElementById("progDecBar").style.background = m.decTgtMet ? "var(--success)" : "var(--iocl-orange)";
+
+  document.getElementById("kpiQ3Progress").textContent = `${m.q3Tot.toFixed(2)} / ${s.q3Target.toFixed(1)} KL`;
+  document.getElementById("kpiQ3Breakdown").textContent = `Oct+Nov: ${(s.oct.total + s.nov.total).toFixed(2)} KL | Dec: ${m.decTot.toFixed(2)} KL`;
+  const q3Pct = s.q3Target > 0 ? Math.min(100, (m.q3Tot / s.q3Target) * 100) : 0;
+  document.getElementById("progQ3Bar").style.width = q3Pct + "%";
+  document.getElementById("progQ3Bar").style.background = m.q3TgtMet ? "var(--success)" : "var(--iocl-navy)";
+
+  document.getElementById("kpiDecInc").textContent = fmtINR(m.decDirectTotal);
+  document.getElementById("kpiDecIncSub").textContent = `MPI: ${fmtINR(m.mpiPayout)} | Dec EB: ${fmtINR(m.ebDecAmt)}`;
+
+  document.getElementById("kpiQ3Inc").textContent = fmtINR(m.q3GrandTotal);
+  document.getElementById("kpiQ3IncSub").textContent = m.q3Elig > 0 ? `Effective ₹${(m.q3GrandTotal / (m.q3Elig * 1000)).toFixed(2)}/L on Q3 Eligible Vol` : "—";
+
+  // Payout Breakdown Table
+  document.getElementById("payoutTableBody").innerHTML = `
+    <tr>
+      <td><strong>Dec MPI Base</strong> (Monthly Target)</td>
+      <td>₹${m.mpiBaseRate.toFixed(2)} / L</td>
+      <td>${fmtKL(m.decElig)} KL</td>
+      <td><strong>${fmtINR(m.decElig * 1000 * m.mpiBaseRate)}</strong></td>
+      <td>${m.decTgtMet ? '<span class="pill p-green">Met</span>' : '<span class="pill p-red">Short ' + (s.decTarget - m.decTot).toFixed(2) + ' KL</span>'}</td>
+    </tr>
+    <tr>
+      <td><strong>Dec MPI Aspirational Booster</strong> (≥60% Asp)</td>
+      <td>₹${m.mpiAspRate.toFixed(2)} / L</td>
+      <td>${fmtKL(m.decElig)} KL</td>
+      <td><strong>${fmtINR(m.decElig * 1000 * m.mpiAspRate)}</strong></td>
+      <td>${m.mpiAspRate > 0 ? '<span class="pill p-green">' + m.decAspShare.toFixed(1) + '% Asp</span>' : '<span class="pill p-amber">' + m.decAspShare.toFixed(1) + '% (Need 60%)</span>'}</td>
+    </tr>
+    <tr>
+      <td><strong>Q3 QPI Primary</strong> (Oct–Dec Target)</td>
+      <td>₹${m.qpiPrimRate.toFixed(2)} / L</td>
+      <td>${fmtKL(m.q3Elig)} KL</td>
+      <td><strong>${fmtINR(m.q3Elig * 1000 * m.qpiPrimRate)}</strong></td>
+      <td>${m.q3TgtMet ? '<span class="pill p-green">Met</span>' : '<span class="pill p-red">Short ' + (s.q3Target - m.q3Tot).toFixed(2) + ' KL</span>'}</td>
+    </tr>
+    <tr>
+      <td><strong>Q3 QPI Secondary</strong> (Bazaar/RO Sec. Target)</td>
+      <td>₹${m.qpiSecRate.toFixed(2)} / L</td>
+      <td>${fmtKL(m.q3Elig)} KL</td>
+      <td><strong>${fmtINR(m.q3Elig * 1000 * m.qpiSecRate)}</strong></td>
+      <td>${m.qpiSecRate > 0 ? '<span class="pill p-green">Met</span>' : '<span class="pill p-red">Pending</span>'}</td>
+    </tr>
+    <tr>
+      <td><strong>Early Bird (ZEBD) — Oct & Nov Actuals</strong></td>
+      <td>Billed Slabs</td>
+      <td>${fmtKL(s.oct.elig + s.nov.elig)} KL</td>
+      <td><strong>${fmtINR(m.ebOctNovAmt)}</strong></td>
+      <td><span class="pill p-blue">Billed</span></td>
+    </tr>
+    <tr>
+      <td><strong>Early Bird (ZEBD) — Dec (Act + Plan)</strong></td>
+      <td>Up to ₹1.50/L</td>
+      <td>${fmtKL(m.eb1Tot + m.eb2Tot + m.eb3Tot)} KL</td>
+      <td><strong>${fmtINR(m.ebDecAmt)}</strong></td>
+      <td><span class="pill p-green">1–15th: ${m.eb1Tot.toFixed(1)} KL</span></td>
+    </tr>
+    <tr>
+      <td><strong>Stockist Category Focus Payout</strong> (Prem + Asp)</td>
+      <td>₹${m.q2Rate.toFixed(2)} / L</td>
+      <td>${fmtKL(m.q3FocusVol)} KL</td>
+      <td><strong>${fmtINR(m.focusPayout)}</strong></td>
+      <td><span class="pill p-blue">Q3 Focus Vol</span></td>
+    </tr>
+    <tr>
+      <td><strong>Special Mass Grade Rebate</strong> (Cap ${m.massVolCap} KL)</td>
+      <td>+${m.massExtraPct.toFixed(2)}% on ₹${massDlp}</td>
+      <td>${fmtKL(m.eligibleMassRebateVol)} KL</td>
+      <td><strong>${fmtINR(m.massRebateAmt)}</strong></td>
+      <td>${m.massExtraPct === 2.5 ? '<span class="pill p-green">Max 5.0% TD</span>' : '<span class="pill p-amber">Prem: ' + m.q3PremShare.toFixed(1) + '%</span>'}</td>
+    </tr>
+    <tr class="total-row">
+      <td colspan="3">TOTAL Q3 INCENTIVE & REBATE PAYOUT</td>
+      <td style="font-size:1.05rem; color:var(--success);">${fmtINR(m.q3GrandTotal)}</td>
+      <td><span class="pill p-green">Total Q3</span></td>
+    </tr>
+  `;
+
+  // Hydrashakti 68 Net Price
+  const hSrc = document.getElementById("hydraSource").value;
+  const hPack = document.getElementById("hydraPack").value;
+  const hTgt = document.getElementById("hydraAprDec").value;
+  const rateMatrix = {
+    "100": { "26": { plant_west: 138, plant_other: 140, cip: 141, cfa: 146 }, "20": { plant_west: 140, plant_other: 142, cip: 143, cfa: 148 } },
+    "q3":  { "26": { plant_west: 140, plant_other: 142, cip: 143, cfa: 148 }, "20": { plant_west: 142, plant_other: 144, cip: 145, cfa: 150 } },
+    "base":{ "26": { plant_west: 145, plant_other: 147, cip: 148, cfa: 153 }, "20": { plant_west: 147, plant_other: 149, cip: 150, cfa: 155 } }
+  };
+  const hRate = rateMatrix[hTgt][hPack][hSrc];
+  document.getElementById("hydraSummary").innerHTML =
+    `Net Price (1st–15th Dec): <span style="color:var(--success); font-size:0.95rem;">₹${hRate}/L</span> (Excl. GST) | 16th–31st Dec: <span style="color:var(--danger);">₹${hRate + 3}/L</span> (+₹3/L hike). Q3 Hydrashakti Vol: <strong>${fmtKL(m.q3Spec)} KL</strong>.`;
+
+  // Profit Maximization Roadmap Banner (live remaining numbers after Dec billed!)
+  const opt = computeOptimalRemainingPlan(s);
+  document.getElementById("roadmapBanner").innerHTML = `
+    <h3>
+      <span>🎯 Live Profit Maximization Roadmap — ${s.name} (Remaining Dec Action Plan)</span>
+      <span style="font-size:0.78rem; color:var(--muted); font-weight:600;">Dec Billed So Far: ${m.decAct.total.toFixed(2)} KL</span>
+    </h3>
+    <div class="roadmap-grid">
+      <div class="rm-card">
+        <div class="lbl">1. Remaining Dec Upliftment Needed</div>
+        <div class="val">${opt.remTotal.toFixed(2)} KL</div>
+        <div class="desc">Clears remaining ${opt.remForDecTgt.toFixed(2)} KL for Dec Target & ${opt.remForQ3Tgt.toFixed(2)} KL for Q3 Target (${s.q3Target} KL).</div>
+      </div>
+      <div class="rm-card">
+        <div class="lbl">2. Remaining Aspirational Needed</div>
+        <div class="val">${opt.remAsp.toFixed(2)} KL</div>
+        <div class="desc">Dec Asp Billed: ${m.decAct.aspirational.toFixed(2)} KL. Keeps Dec Aspirational share <strong>≥ 60%</strong> for +₹1.00/L MPI booster.</div>
+      </div>
+      <div class="rm-card">
+        <div class="lbl">3. Remaining Premium Needed</div>
+        <div class="val">${opt.remPrem.toFixed(2)} KL</div>
+        <div class="desc">Oct–Dec Prem Billed: ${(s.oct.premium + s.nov.premium + m.decAct.premium).toFixed(2)} KL. Unlocks <strong>&gt;12% Q3 Prem Share</strong> (5.0% Mass TD).</div>
+      </div>
+      <div class="rm-card">
+        <div class="lbl">4. Billing Deadline for Max Margin</div>
+        <div class="val">Bill by 15th Dec</div>
+        <div class="desc">Captures <strong>₹1.50/L Early Bird</strong> + saves ₹3.00/L on Hydrashakti 68 (₹${hRate}/L vs ₹${hRate + 3}/L post-15th).</div>
+      </div>
+    </div>
+  `;
+
+  updateCharts(s, m);
+}
+
+function updateCharts(s, m) {
+  const ctx1 = document.getElementById("mixChart").getContext("2d");
+  if (mixChartInstance) mixChartInstance.destroy();
+  mixChartInstance = new Chart(ctx1, {
+    type: "bar",
+    data: {
+      labels: ["Oct Actual", "Nov Actual", "Dec (Billed + Plan)"],
+      datasets: [
+        { label: "Premium", data: [s.oct.premium, s.nov.premium, m.decPrem], backgroundColor: "#003366" },
+        { label: "Aspirational", data: [s.oct.aspirational, s.nov.aspirational, m.decAsp], backgroundColor: "#f37021" },
+        { label: "Mass", data: [s.oct.mass, s.nov.mass, m.decMass], backgroundColor: "#64748b" },
+        { label: "Silver + Ind.", data: [s.oct.silver + s.oct.industrial, s.nov.silver + s.nov.industrial, m.decSilv + m.decInd], backgroundColor: "#0284c7" },
+        { label: "Special (Hydra)", data: [s.oct.special, s.nov.special, m.decSpec], backgroundColor: "#cbd5e1" }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true },
+        y: { stacked: true, title: { display: true, text: "Volume (KL)" } }
+      },
+      plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } }
+    }
+  });
+
+  const ctx2 = document.getElementById("payoutChart").getContext("2d");
+  if (payoutChartInstance) payoutChartInstance.destroy();
+  payoutChartInstance = new Chart(ctx2, {
+    type: "doughnut",
+    data: {
+      labels: ["Dec MPI", "Q3 QPI", "Early Bird (Q3)", "Focus Grade (Prem+Asp)", "Mass Special Rebate"],
+      datasets: [{
+        data: [
+          Math.round(m.mpiPayout),
+          Math.round(m.qpiPayout),
+          Math.round(m.ebOctNovAmt + m.ebDecAmt),
+          Math.round(m.focusPayout),
+          Math.round(m.massRebateAmt)
+        ],
+        backgroundColor: ["#f37021", "#003366", "#16a34a", "#0284c7", "#d97706"]
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: "right", labels: { boxWidth: 12, font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+function renderAllMatrix() {
+  const tbody = document.getElementById("allStockistsBody");
+  tbody.innerHTML = "";
+  const massDlp = parseFloat(document.getElementById("massDlpInput").value) || 292;
+
+  appState.stockists.forEach((s, idx) => {
+    const m = calculateStockistMetrics(s, massDlp);
+    const opt = computeOptimalRemainingPlan(s);
+    const octNovTot = s.oct.total + s.nov.total;
+
+    // Max possible Q3 incentive if remaining optimal plan is executed by 15th Dec
+    const maxDecElig = m.decAct.elig + opt.remTotal;
+    const maxQ3Elig = s.oct.elig + s.nov.elig + maxDecElig;
+    const maxQ3Prem = s.oct.premium + s.nov.premium + m.decAct.premium + opt.remPrem;
+    const maxQ3Asp = s.oct.aspirational + s.nov.aspirational + m.decAct.aspirational + opt.remAsp;
+    const maxQ3Mass = s.oct.mass + s.nov.mass + m.decAct.mass + opt.remMass;
+    const maxEbDec = (m.decAct.eb1 + opt.remTotal) * 1500 + m.decAct.eb2 * 1000 + m.decAct.eb3 * 500;
+    const maxQ3Total = (maxDecElig * 2000) + (maxQ3Elig * 2000) + m.ebOctNovAmt + maxEbDec + ((maxQ3Prem + maxQ3Asp) * 1000 * m.q2Rate) + (Math.min(maxQ3Mass, 40) * 1000 * massDlp * 0.025);
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><strong>${s.name}</strong></td>
+      <td>${fmtKL(octNovTot)}</td>
+      <td style="color:var(--info); font-weight:700;">${fmtKL(m.decAct.total)}</td>
+      <td><input type="number" class="in-sm" value="${s.decTarget}" step="0.5" onchange="updateMatrixTarget(${idx}, 'dec', this.value)"></td>
+      <td><input type="number" class="in-sm" value="${s.q3Target}" step="0.5" onchange="updateMatrixTarget(${idx}, 'q3', this.value)"></td>
+      <td style="font-weight:700;">${opt.remTotal.toFixed(2)} KL</td>
+      <td style="color:var(--iocl-navy); font-weight:700;">${opt.remPrem.toFixed(2)} KL</td>
+      <td style="color:var(--iocl-orange); font-weight:700;">${opt.remAsp.toFixed(2)} KL</td>
+      <td style="font-weight:700;">${fmtINR(m.q3GrandTotal)}</td>
+      <td style="color:var(--success); font-weight:800;">${fmtINR(maxQ3Total)}</td>
+      <td><button class="btn btn-navy" style="padding:4px 10px; font-size:0.78rem;" onclick="jumpToStockist(${idx})">Open</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateMatrixTarget(idx, type, val) {
+  const num = parseFloat(val) || 0;
+  if (type === "dec") appState.stockists[idx].decTarget = num;
+  if (type === "q3") appState.stockists[idx].q3Target = num;
+  persistState();
+  renderAllMatrix();
+  if (parseInt(document.getElementById("stockistSelect").value) === idx) {
+    onStockistChange();
+  }
+}
+
+function jumpToStockist(idx) {
+  document.getElementById("stockistSelect").value = idx;
+  onStockistChange();
+  switchTab("dashboard", document.querySelectorAll(".tab-btn")[0]);
+}
+
+function switchTab(tabId, btn) {
+  ["dashboard", "matrix", "dataTab", "rulesTab"].forEach(t => {
+    document.getElementById("tab-" + t).classList.add("hidden");
+  });
+  document.getElementById("tab-" + tabId).classList.remove("hidden");
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+}
+
+// Excel Upload Handler (supports Oct + Nov + Dec progressive dumps)
+function handleExcelUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: "array", cellDates: true });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet);
+
+      const grouped = {};
+      let maxDateStr = "";
+      let decRowCount = 0;
+
+      rows.forEach(r => {
+        const name = (r["Name"] || "").toString().trim();
+        if (!name) return;
+        if (!grouped[name]) {
+          grouped[name] = {
+            name,
+            oct: { total: 0, elig: 0, premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb_amt: 0 },
+            nov: { total: 0, elig: 0, premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb_amt: 0 },
+            decExcel: { total: 0, elig: 0, premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb1: 0, eb2: 0, eb3: 0, eb4: 0 }
+          };
+        }
+
+        const kl = parseFloat(r["KL"]) || 0;
+        let cat = (r["Categorisation"] || "MASS").toString().trim().toUpperCase();
+        if (!["PREMIUM", "ASPIRATIONAL", "MASS", "SILVER", "INDUSTRIAL", "SPECIAL"].includes(cat)) cat = "MASS";
+
+        let m = parseInt(r["Month"]);
+        let day = 28;
+        if (r["Inv.Date"] instanceof Date && !isNaN(r["Inv.Date"])) {
+          day = r["Inv.Date"].getDate();
+          if (!m) m = r["Inv.Date"].getMonth() + 1;
+          const iso = r["Inv.Date"].toISOString().slice(0, 10);
+          if (iso > maxDateStr) maxDateStr = iso;
+        } else if (typeof r["Inv.Date"] === "string") {
+          const parts = r["Inv.Date"].split(/[-/]/);
+          if (parts.length === 3) {
+            day = parseInt(parts[2].length === 4 ? parts[0] : parts[2]) || 28;
+          }
+        }
+
+        const isElig = cat !== "SPECIAL";
+        const ebRate = !isElig ? 0 : (day <= 15 ? 1.5 : (day <= 20 ? 1.0 : (day <= 25 ? 0.5 : 0)));
+
+        if (m === 10 || m === 11) {
+          const tgt = m === 10 ? grouped[name].oct : grouped[name].nov;
+          tgt.total += kl;
+          if (isElig) tgt.elig += kl;
+          tgt[cat.toLowerCase()] += kl;
+          tgt.eb_amt += kl * 1000 * ebRate;
+        } else if (m === 12) {
+          decRowCount++;
+          const tgt = grouped[name].decExcel;
+          tgt.total += kl;
+          if (isElig) {
+            tgt.elig += kl;
+            if (day <= 15) tgt.eb1 += kl;
+            else if (day <= 20) tgt.eb2 += kl;
+            else if (day <= 25) tgt.eb3 += kl;
+            else tgt.eb4 += kl;
+          }
+          tgt[cat.toLowerCase()] += kl;
+        }
+      });
+
+      const updatedList = Object.values(grouped).sort((a, b) => a.name.localeCompare(b.name)).map(g => {
+        const existing = appState.stockists.find(x => x.name.toLowerCase() === g.name.toLowerCase());
+        const avgM = Math.max(10, Math.round((g.oct.total + g.nov.total) / 2));
+        return {
+          name: g.name,
+          decTarget: existing ? existing.decTarget : avgM,
+          q3Target: existing ? existing.q3Target : avgM * 3,
+          q2Cat: existing ? existing.q2Cat : "1",
+          secMet: existing ? existing.secMet : "yes",
+          oct: g.oct,
+          nov: g.nov,
+          decExcel: g.decExcel,
+          decPlan: existing ? existing.decPlan : { premium: 0, aspirational: 0, mass: 0, silver: 0, industrial: 0, special: 0, eb1: 0, eb2: 0, eb3: 0, eb4: 0 }
+        };
+      });
+
+      if (updatedList.length > 0) {
+        appState.stockists = updatedList;
+        appState.lastUpdated = `${file.name} (${decRowCount} Dec rows${maxDateStr ? ", till " + maxDateStr : ""})`;
+        persistState();
+        initUI();
+        document.getElementById("uploadStatus").innerHTML = `<span style="color:var(--success);">✔ Updated ${updatedList.length} stockists (${decRowCount} Dec rows imported)!</span>`;
+      } else {
+        document.getElementById("uploadStatus").innerHTML = `<span style="color:var(--danger);">No valid stockist rows found in Excel.</span>`;
+      }
+    } catch (err) {
+      document.getElementById("uploadStatus").innerHTML = `<span style="color:var(--danger);">Error reading Excel: ${err.message}</span>`;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// Quick Manual Dec Invoice Logger
+function addQuickDecInvoice() {
+  const stockist = document.getElementById("qInvStockist").value;
+  const date = document.getElementById("qInvDate").value;
+  const cat = document.getElementById("qInvCat").value;
+  const kl = parseFloat(document.getElementById("qInvKl").value);
+
+  if (!stockist || !date || isNaN(kl) || kl <= 0) {
+    document.getElementById("qInvMsg").innerHTML = `<span style="color:var(--danger);">Enter valid date and KL &gt; 0.</span>`;
+    return;
+  }
+
+  appState.manualLogs.push({ id: Date.now(), stockist, date, cat, kl });
+  appState.lastUpdated = `Updated with Dec Invoice (${date})`;
+  persistState();
+  document.getElementById("qInvKl").value = "";
+  document.getElementById("qInvMsg").innerHTML = `<span style="color:var(--success);">Added ${kl.toFixed(2)} KL (${cat}) to ${stockist}!</span>`;
+  initUI();
+}
+
+function deleteManualLog(id) {
+  appState.manualLogs = appState.manualLogs.filter(l => l.id !== id);
+  persistState();
+  initUI();
+}
+
+function renderManualLogs() {
+  const tbody = document.getElementById("manualLogsBody");
+  if (appState.manualLogs.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--muted);">No manual Dec entries logged yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = appState.manualLogs.map(l => `
+    <tr>
+      <td>${l.stockist}</td>
+      <td>${l.date}</td>
+      <td>${l.cat}</td>
+      <td>${Number(l.kl).toFixed(3)}</td>
+      <td><button class="btn btn-danger-outline" style="padding:2px 7px; font-size:0.74rem;" onclick="deleteManualLog(${l.id})">✕</button></td>
+    </tr>
+  `).join("");
+}
+
+function resetToOriginalData() {
+  localStorage.removeItem(STORAGE_KEY);
+  appState = {
+    stockists: JSON.parse(JSON.stringify(INITIAL_DATA)),
+    manualLogs: [],
+    lastUpdated: "Oct–Nov 2026 Base File"
+  };
+  initUI();
+  document.getElementById("uploadStatus").innerHTML = `<span style="color:var(--info);">Reset to initial Oct–Nov 2026 actuals.</span>`;
+}
+
+function exportSummaryExcel() {
+  const massDlp = parseFloat(document.getElementById("massDlpInput").value) || 292;
+  const rows = appState.stockists.map(s => {
+    const m = calculateStockistMetrics(s, massDlp);
+    const opt = computeOptimalRemainingPlan(s);
+    return {
+      "Stockist Name": s.name,
+      "Oct Actual (KL)": s.oct.total,
+      "Nov Actual (KL)": s.nov.total,
+      "Dec Billed Actual (KL)": m.decAct.total,
+      "Dec Planned Add-on (KL)": +(m.decTot - m.decAct.total).toFixed(3),
+      "Dec Target (KL)": s.decTarget,
+      "Q3 Target (KL)": s.q3Target,
+      "Projected Q3 Total (KL)": +m.q3Tot.toFixed(3),
+      "Rem. Dec Vol for Max Profit (KL)": opt.remTotal,
+      "Rem. Dec Prem Needed (KL)": opt.remPrem,
+      "Rem. Dec Asp Needed (KL)": opt.remAsp,
+      "Projected Dec Incentive (Rs)": Math.round(m.decDirectTotal),
+      "Projected Q3 Total Incentive (Rs)": Math.round(m.q3GrandTotal)
+    };
+  });
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Q3_Stockist_Profit_Summary");
+  XLSX.writeFile(wb, "SERVO_Q3_Stockist_Profit_Tracker.xlsx");
+}
+
+// Drag-and-drop support
+const dz = document.getElementById("dropZone");
+dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+dz.addEventListener("drop", e => {
+  e.preventDefault();
+  dz.classList.remove("dragover");
+  if (e.dataTransfer.files.length) {
+    document.getElementById("excelFileInput").files = e.dataTransfer.files;
+    handleExcelUpload({ target: { files: e.dataTransfer.files } });
+  }
+});
+
+loadState();
+initUI();
+</script>
 </body>
 </html>
