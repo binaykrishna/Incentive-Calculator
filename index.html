@@ -852,7 +852,7 @@
         <span class="pill p-green" id="ghRepoPill">Target: q3_portal_data.json</span>
       </h2>
       <p style="font-size:0.83rem; color:var(--muted); margin-bottom:12px;">
-        Whenever you upload a Primary, Secondary, or Existing Counter Excel (or save targets/plans), the portal automatically commits <code>q3_portal_data.json</code> to your GitHub repository so every device loads the exact same uploaded Excel data until you replace it.
+        Enter your GitHub Personal Access Token (<code>ghp_...</code>) once on each device (stored only in your browser's local storage, never inside the HTML code). Every device can read <code>q3_portal_data.json</code> automatically, and any device with the token saved will push uploaded Excel updates to GitHub.
       </p>
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
         <div class="fg">
@@ -941,7 +941,7 @@ const DEFAULT_GH_CFG = {
   owner: "binaykrrishna",
   repo: "sales-analysis",
   path: "q3_portal_data.json",
-  token: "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"
+  token: ""
 };
 
 let ghConfig = { ...DEFAULT_GH_CFG };
@@ -957,7 +957,7 @@ function loadGhConfig() {
         owner: "binaykrrishna",
         repo: "sales-analysis",
         path: "q3_portal_data.json",
-        token: parsed.token || DEFAULT_GH_CFG.token
+        token: parsed.token || ""
       };
     }
   } catch (e) {}
@@ -1045,9 +1045,12 @@ async function syncFromGitHub(manualTrigger = false) {
   try {
     const resp = await fetch(apiUrl, { headers, cache: "no-store" });
     if (resp.status === 404) {
-      // File doesn't exist yet on GitHub — initialize it with current preloaded/local data
-      setSyncStatus("☁️ Initializing Cloud...", "Creating initial cloud dataset on GitHub...");
-      await pushToGitHub(false);
+      if (ghConfig.token) {
+        setSyncStatus("☁️ Initializing Cloud...", "Creating initial cloud dataset on GitHub...");
+        await pushToGitHub(false);
+      } else {
+        setSyncStatus("☁️ Read-Only (Enter Token to Push)", "ℹ️ Cloud file not initialized yet. Enter your ghp_ token in Tab 5 to push initial data.");
+      }
       return;
     }
     if (!resp.ok) {
@@ -1081,7 +1084,8 @@ async function syncFromGitHub(manualTrigger = false) {
 
 async function pushToGitHub(showAlert = false) {
   if (!ghConfig.owner || !ghConfig.repo || !ghConfig.path || !ghConfig.token) {
-    setSyncStatus("☁️ Local Only (No Token)", "⚠️ Missing GitHub token; saved locally only.", true);
+    setSyncStatus("☁️ Local Saved (Enter Token to Sync)", "ℹ️ Saved in browser cache. Enter your GitHub token (ghp_...) in Tab 5 to sync across devices.");
+    if (showAlert) alert("Please enter your GitHub Personal Access Token (ghp_...) in Tab 5 first to push data to GitHub.");
     return;
   }
   setSyncStatus("☁️ Uploading to GitHub...", "Pushing updated Excel & settings to GitHub...");
@@ -2456,3 +2460,4 @@ syncFromGitHub(false);
 </script>
 </body>
 </html>
+Processed and analysed in code
