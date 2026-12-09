@@ -229,9 +229,24 @@
   .note { font-size: 0.74rem; color: var(--muted); margin-top: 8px; }
 
   @media print {
+    @page { size: A4 landscape; margin: 8mm; }
     .top-bar, .tabs, .no-print { display: none !important; }
-    body { background: #fff; }
-    .card, .ignite-panel { break-inside: avoid; }
+    body { background: #fff !important; font-size: 10px !important; padding-bottom: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .container { max-width: 100% !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+    .card, .ignite-panel { box-shadow: none !important; border: 1px solid #cbd5e1 !important; padding: 10px !important; margin-bottom: 12px !important; break-inside: auto !important; page-break-inside: auto !important; }
+    /* Remove scroll-container clipping on RPI, Secondary Counter Audit, SSF, and Matrix tables */
+    div[style*="max-height"], div[style*="overflow-x:auto"], div[style*="overflow-y:auto"] {
+      max-height: none !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+    table { width: 100% !important; table-layout: auto !important; font-size: 9px !important; }
+    thead { display: table-header-group !important; }
+    tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+    th, td { padding: 4px 5px !important; white-space: normal !important; word-break: break-word !important; }
+    input.in-sm, select { border: none !important; background: transparent !important; padding: 0 !important; width: auto !important; font-size: 9px !important; appearance: none !important; -webkit-appearance: none !important; }
+    .grid-2, .grid-3, .grid-4, .grid-5 { display: block !important; }
+    .grid-2 > *, .grid-3 > *, .grid-4 > *, .grid-5 > * { margin-bottom: 10px !important; }
   }
 </style>
 </head>
@@ -245,7 +260,8 @@
   <div class="header-actions no-print">
     <span class="data-badge" id="dataStatusBadge">Preloaded: Oct–Nov Primary + Secondary + Counter Master</span>
     <button class="btn btn-orange" onclick="switchTab('dataTab', document.querySelectorAll('.tab-btn')[4])">📤 Upload Excels</button>
-    <button class="btn btn-outline" style="background:#fff;" onclick="window.print()">🖨️ Export PDF</button>
+    <button class="btn btn-outline" style="background:#fff;" onclick="exportCurrentTabPdf()" title="Print active tab without scroll truncation">🖨️ Export Tab PDF</button>
+    <button class="btn btn-green" onclick="exportCompleteReportPdf()" title="Print Dashboard + SSF/RPI + Counter Audit + All Stockists Matrix together">📑 Export Full PDF (All Data)</button>
   </div>
 </header>
 
@@ -1973,6 +1989,34 @@ function jumpToStockist(idx) {
   document.getElementById("stockistSelect").value = idx;
   onStockistChange();
   switchTab("dashboard", document.querySelectorAll(".tab-btn")[0]);
+}
+
+
+function exportCurrentTabPdf() {
+  window.print();
+}
+
+function exportCompleteReportPdf() {
+  const activeBtn = document.querySelector(".tab-btn.active");
+  const tabsToInclude = ["dashboard", "ssfRpiTab", "countersTab", "matrix"];
+  const prevStates = {};
+  tabsToInclude.forEach(t => {
+    const el = document.getElementById("tab-" + t);
+    prevStates[t] = el.classList.contains("hidden");
+    el.classList.remove("hidden");
+  });
+  document.getElementById("tab-dataTab").classList.add("hidden");
+  document.getElementById("tab-rulesTab").classList.add("hidden");
+
+  setTimeout(() => {
+    window.print();
+    tabsToInclude.forEach(t => {
+      const el = document.getElementById("tab-" + t);
+      if (prevStates[t]) el.classList.add("hidden");
+      else el.classList.remove("hidden");
+    });
+    if (activeBtn) activeBtn.click();
+  }, 150);
 }
 
 function switchTab(tabId, btn) {
